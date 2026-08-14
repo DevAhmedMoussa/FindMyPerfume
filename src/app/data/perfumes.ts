@@ -1,0 +1,144 @@
+import { collection, getDocs, doc, getDoc } from "firebase/firestore";
+import { db } from "../../firebase/config";
+
+export interface Note {
+  noteName: string;
+  noteUrl?: string;
+}
+
+export interface Perfume {
+  id: string;
+  name: string;
+  brand: string;
+  brandUrl?: string;
+  description: string;
+  notes: {
+    topNotes: Note[];
+    middleNotes: Note[];
+    baseNotes: Note[];
+  };
+  price: string;
+  strength: "Light" | "Medium" | "Strong";
+  imageUrl?: string;
+  matchScore?: number;
+}
+
+export interface Brand {
+  brand: string;
+  brandUrl: string;
+}
+
+// ─── Unique brands across the whole catalogue ────────────────────────────────
+export function getUniqueBrands(perfumes: Perfume[]): Brand[] {
+  const map = new Map<string, string>();
+  perfumes.forEach((p) => {
+    if (p.brand && !map.has(p.brand)) {
+      map.set(p.brand, p.brandUrl ?? "");
+    }
+  });
+  return Array.from(map.entries())
+    .map(([brand, brandUrl]) => ({ brand, brandUrl }))
+    .sort((a, b) => a.brand.localeCompare(b.brand));
+}
+
+// ─── Helper: flatten all note tiers into a single array of names ────────────
+export function getAllNoteNames(perfume: Perfume): string[] {
+  const { topNotes = [], middleNotes = [], baseNotes = [] } = perfume.notes;
+  return [...topNotes, ...middleNotes, ...baseNotes].map((n) => n.noteName);
+}
+
+// ─── Helper: flatten all note tiers into full Note objects (name + image) ───
+export function getAllNotes(perfume: Perfume): Note[] {
+  const { topNotes = [], middleNotes = [], baseNotes = [] } = perfume.notes;
+  return [...topNotes, ...middleNotes, ...baseNotes];
+}
+
+// ─── All unique note names across the whole catalogue (for autocomplete) ────
+export function getAllUniqueNoteNames(perfumes: Perfume[]): string[] {
+  const nameSet = new Set<string>();
+  perfumes.forEach((p) => {
+    getAllNoteNames(p).forEach((name) => nameSet.add(name));
+  });
+  return Array.from(nameSet).sort((a, b) => a.localeCompare(b));
+}
+
+// ─── Scoring ──────────────────────────────────────────────────────────────
+export function calculateMatchScore(
+  selectedNotes: string[],
+  perfumeNotes: { topNotes: Note[]; middleNotes: Note[]; baseNotes: Note[] }
+): number {
+  if (selectedNotes.length === 0) return 0;
+
+  const allNames = [
+    ...(perfumeNotes.topNotes ?? []),
+    ...(perfumeNotes.middleNotes ?? []),
+    ...(perfumeNotes.baseNotes ?? []),
+  ].map((n) => n.noteName);
+
+  const matches = selectedNotes.filter((note) =>
+    allNames.some((pNote) => pNote.toLowerCase().includes(note.toLowerCase()))
+  );
+  return Math.round((matches.length / selectedNotes.length) * 100);
+}
+
+export function getRecommendedPerfumes(
+  perfumes: Perfume[],
+  selectedNotes: string[]
+): Perfume[] {
+  if (selectedNotes.length === 0) return [];
+  return perfumes
+    .map((p) => ({
+      ...p,
+      matchScore: calculateMatchScore(selectedNotes, p.notes),
+    }))
+    .filter((p) => (p.matchScore ?? 0) > 0)
+    .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
+}
+
+// ─── Firestore fetch ────────────────────────────────────────────────────────
+export async function fetchPerfumes(): Promise<Perfume[]> {
+  const snapshot = await getDocs(collection(db, "perfumes"));
+  return snapshot.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      name: data.name,
+      brand: data.brand,
+      brandUrl: data.brandUrl ?? "",   // ← add this
+      description: data.description,
+      notes: {
+        topNotes: data.notes?.topNotes ?? [],
+        middleNotes: data.notes?.middleNotes ?? [],
+        baseNotes: data.notes?.baseNotes ?? [],
+      },
+      price: data.price,
+      strength: data.strength,
+      imageUrl: data.imageUrl ?? "",
+    } as Perfume;
+  });
+}
+
+
+// ─── Fetch a single perfume by its Firestore document ID ────────────────────
+export async function fetchPerfumeById(id: string): Promise<Perfume | null> {
+  const ref = doc(db, "perfumes", id);
+  const snapshot = await getDoc(ref);
+  if (!snapshot.exists()) return null;
+
+  const data = snapshot.data();
+  return {
+    id: snapshot.id,
+    name: data.name,
+    brand: data.brand,
+    brandUrl: data.brandUrl ?? "",   // ← add this
+    description: data.description,
+    notes: {
+      topNotes: data.notes?.topNotes ?? [],
+      middleNotes: data.notes?.middleNotes ?? [],
+      baseNotes: data.notes?.baseNotes ?? [],
+    },
+    price: data.price,
+    strength: data.strength,
+    imageUrl: data.imageUrl ?? "",
+  } as Perfume;
+}

@@ -1,0 +1,48 @@
+import { Routes, Route } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import HomePage from './pages/HomePage.tsx';
+import PerfumeDetailPage from './pages/PerfumeDetailPage';
+import BrandsPage from './pages/BrandsPage.tsx';
+import BrandDetailPage from './pages/BrandDetailPage.tsx';
+import { fetchPerfumes } from './data/perfumes';
+import type { Perfume } from './data/perfumes';
+
+export default function App() {
+  const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
+  const [allPerfumes, setAllPerfumes] = useState<Perfume[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchPerfumes()
+      .then(setAllPerfumes)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <HomePage
+            allPerfumes={allPerfumes}
+            loading={loading}
+            error={error}
+            selectedNotes={selectedNotes}
+            setSelectedNotes={setSelectedNotes}
+          />
+        }
+      />
+      <Route path="/perfume/:id" element={<PerfumeDetailPage />} />
+      <Route
+        path="/brands"
+        element={<BrandsPage allPerfumes={allPerfumes} loading={loading} error={error} />}
+      />
+      <Route
+        path="/brands/:brandSlug"
+        element={<BrandDetailPage allPerfumes={allPerfumes} loading={loading} error={error} />}
+      />
+    </Routes>
+  );
+}
