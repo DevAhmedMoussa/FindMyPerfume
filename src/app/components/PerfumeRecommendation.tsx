@@ -5,6 +5,8 @@ import { getAllNotes } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
 import { Link } from 'react-router-dom';
 import { NoteChip } from './NoteChip';
+import { optimizeImage } from '../utils/cloudinary';
+
 
 interface PerfumeRecommendationProps {
   perfumes: Perfume[];
@@ -49,8 +51,10 @@ export function PerfumeRecommendation({
               {perfume.imageUrl ? (
                 <div className="w-full h-56 bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center overflow-hidden">
                   <img
-                    src={perfume.imageUrl}
+                    src={optimizeImage(perfume.imageUrl, 500)}
                     alt={perfume.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain p-4"
                   />
                 </div>
@@ -94,10 +98,10 @@ export function PerfumeRecommendation({
                     <Badge
                       variant="secondary"
                       className={`text-xs ${perfume.strength === 'Strong'
-                          ? 'bg-orange-100 text-orange-900 border-orange-300'
-                          : perfume.strength === 'Medium'
-                            ? 'bg-amber-100 text-amber-900 border-amber-300'
-                            : 'bg-yellow-100 text-yellow-900 border-yellow-300'
+                        ? 'bg-orange-100 text-orange-900 border-orange-300'
+                        : perfume.strength === 'Medium'
+                          ? 'bg-amber-100 text-amber-900 border-amber-300'
+                          : 'bg-yellow-100 text-yellow-900 border-yellow-300'
                         }`}
                     >
                       {perfume.strength}

@@ -3,6 +3,7 @@ import { Header } from '../components/Header';
 import { getUniqueBrands } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
 import { Loader2, Store } from 'lucide-react';
+import { optimizeImage } from '../utils/cloudinary';
 
 interface BrandsPageProps {
     allPerfumes: Perfume[];
@@ -38,9 +39,15 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
                                 to={`/brands/${encodeURIComponent(b.brand)}`}
                                 className="flex flex-col items-center gap-3 p-6 bg-white rounded-xl border border-amber-200 hover:shadow-lg hover:-translate-y-1 transition-all"
                             >
-                                <div className="w-20 h-20 rounded-full overflow-hidden border border-amber-300 bg-amber-50 flex items-center justify-center">
+                                <div className="w-20 h-20 rounded-full overflow-hidden border border-amber-300 bg-white flex items-center justify-center p-2">
                                     {b.brandUrl ? (
-                                        <img src={b.brandUrl} alt={b.brand} className="w-full h-full object-cover" />
+                                        <img
+                                            src={optimizeImage(b.brandUrl, 160)}
+                                            alt={b.brand}
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="w-full h-full object-contain"
+                                        />
                                     ) : (
                                         <Store className="w-8 h-8 text-amber-400/50" />
                                     )}

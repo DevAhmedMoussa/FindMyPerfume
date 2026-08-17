@@ -5,6 +5,8 @@ import type { Perfume } from '../data/perfumes';
 import { Badge } from '../components/ui/badge';
 import { Loader2, ArrowLeft, Droplet } from 'lucide-react';
 import { NoteChip } from '../components/NoteChip';
+import { optimizeImage } from '../utils/cloudinary';
+
 
 export default function PerfumeDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -56,8 +58,10 @@ export default function PerfumeDetailPage() {
                     {perfume.imageUrl ? (
                         <div className="w-full h-80 bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center overflow-hidden">
                             <img
-                                src={perfume.imageUrl}
+                                src={optimizeImage(perfume.imageUrl, 800)}
                                 alt={perfume.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-contain p-8"
                             />
                         </div>
