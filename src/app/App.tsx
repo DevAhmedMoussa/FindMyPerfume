@@ -6,7 +6,10 @@ import BrandsPage from './pages/BrandsPage.tsx';
 import BrandDetailPage from './pages/BrandDetailPage.tsx';
 import { fetchPerfumes } from './data/perfumes';
 import type { Perfume } from './data/perfumes';
+import { lazy, Suspense } from 'react';
 
+
+const ChatWidget = lazy(() => import('./components/ChatWidget'));
 export default function App() {
   const [selectedNotes, setSelectedNotes] = useState<string[]>([]);
   const [allPerfumes, setAllPerfumes] = useState<Perfume[]>([]);
@@ -21,28 +24,34 @@ export default function App() {
   }, []);
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          <HomePage
-            allPerfumes={allPerfumes}
-            loading={loading}
-            error={error}
-            selectedNotes={selectedNotes}
-            setSelectedNotes={setSelectedNotes}
-          />
-        }
-      />
-      <Route path="/perfume/:id" element={<PerfumeDetailPage />} />
-      <Route
-        path="/brands"
-        element={<BrandsPage allPerfumes={allPerfumes} loading={loading} error={error} />}
-      />
-      <Route
-        path="/brands/:brandSlug"
-        element={<BrandDetailPage allPerfumes={allPerfumes} loading={loading} error={error} />}
-      />
-    </Routes>
+    <>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              allPerfumes={allPerfumes}
+              loading={loading}
+              error={error}
+              selectedNotes={selectedNotes}
+              setSelectedNotes={setSelectedNotes}
+            />
+          }
+        />
+        <Route path="/perfume/:id" element={<PerfumeDetailPage />} />
+        <Route
+          path="/brands"
+          element={<BrandsPage allPerfumes={allPerfumes} loading={loading} error={error} />}
+        />
+        <Route
+          path="/brands/:brandSlug"
+          element={<BrandDetailPage allPerfumes={allPerfumes} loading={loading} error={error} />}
+        />
+      </Routes>
+      <Suspense fallback={null}>
+        <ChatWidget />
+      </Suspense>
+    </>
   );
+
 }

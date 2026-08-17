@@ -1,32 +1,88 @@
-/**
- * Import function triggers from their respective submodules:
- *
- * import {onCall} from "firebase-functions/v2/https";
- * import {onDocumentWritten} from "firebase-functions/v2/firestore";
- *
- * See a full list of supported triggers at https://firebase.google.com/docs/functions
- */
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { defineSecret } from "firebase-functions/params";
+import * as admin from "firebase-admin";
+import Anthropic from "@anthropic-ai/sdk";
 
-import {setGlobalOptions} from "firebase-functions";
-import {onRequest} from "firebase-functions/https";
-import * as logger from "firebase-functions/logger";
+admin.initializeApp();
+const db = admin.firestore();
 
-// Start writing functions
-// https://firebase.google.com/docs/functions/typescript
+const ANTHROPIC_API_KEY = defineSecret("ANTHROPIC_API_KEY");
 
-// For cost control, you can set the maximum number of containers that can be
-// running at the same time. This helps mitigate the impact of unexpected
-// traffic spikes by instead downgrading performance. This limit is a
-// per-function limit. You can override the limit for each function using the
-// `maxInstances` option in the function's options, e.g.
-// `onRequest({ maxInstances: 5 }, (req, res) => { ... })`.
-// NOTE: setGlobalOptions does not apply to functions using the v1 API. V1
-// functions should each use functions.runWith({ maxInstances: 10 }) instead.
-// In the v1 API, each function can only serve one request per container, so
-// this will be the maximum concurrent request count.
-setGlobalOptions({ maxInstances: 10 });
+interface ChatMessage {
+    role: "user" | "assistant";
+    content: string;
+}
 
-// export const helloWorld = onRequest((request, response) => {
-//   logger.info("Hello logs!", {structuredData: true});
-//   response.send("Hello from Firebase!");
-// });
+interface ChatRequest {
+    messages: ChatMessage[]; // full conversation history, latest message last
+}
+
+export const perfumeChat = onCall(
+    { secrets: [ANTHROPIC_API_KEY], cors: true },
+    async (request) => {
+        const { messages } = request.data as ChatRequest;
+
+        if (!messages || messages.length === 0) {
+            throw new HttpsError("invalid-argument", "No messages provided.");
+        }
+
+        // ── Fetch the full perfume catalogue ──────────────────────────────────
+        const snapshot = await db.collection("perfumes").get();
+        const perfumes = snapshot.docs.map((doc) => {
+            const data = doc.data();
+            const flattenNotes = (tier: any[]) =>
+                (tier ?? []).map((n) => n.noteName).join(", ");
+
+            return {
+                id: doc.id,
+                name: data.name,
+                brand: data.brand,
+                price: data.price,
+                strength: data.strength,
+                description: data.description,
+                topNotes: flattenNotes(data.notes?.topNotes),
+                middleNotes: flattenNotes(data.notes?.middleNotes),
+                baseNotes: flattenNotes(data.notes?.baseNotes),
+            };
+        });
+
+        // ── Build a compact catalogue block for the system prompt ─────────────
+        const catalogueText = perfumes
+            .map(
+                (p) =>
+                    `- ID: ${p.id} | Name: ${p.name} | Brand: ${p.brand} | Price: ${p.price} | Strength: ${p.strength}\n` +
+                    `  Top: ${p.topNotes || "—"} | Middle: ${p.middleNotes || "—"} | Base: ${p.baseNotes || "—"}\n` +
+                    `  Description: ${p.description}`
+            )
+            .join("\n\n");
+
+        const systemPrompt = `You are a warm, knowledgeable perfume consultant for "عطور مصرية" (Egyptian Perfumes), an online perfume boutique in Egypt.
+
+RULES:
+1. Only recommend perfumes from the catalogue below. Never invent perfumes, notes, or brands that aren't listed.
+2. Reason semantically — if a user asks for "fruity," "cozy," "fresh," "sweet," etc., infer which actual notes in the catalogue fit that category (e.g. fruity → strawberry, pear, raspberry, apple, peach, bergamot).
+3. Track user preferences across the conversation — likes, dislikes, notes to avoid — and apply them to every subsequent recommendation.
+4. Always explain WHY a perfume fits: mention its actual notes and describe what it smells like in approachable language.
+5. If the user says they want to avoid something (e.g. "no vanilla"), explicitly exclude and mention any perfume that conflicts with that.
+6. Respond in the SAME language the user writes in. If they write in Arabic (or Arabizi/transliterated Arabic), respond fully in Arabic. If English, respond in English.
+7. Keep responses conversational and concise — a few short paragraphs or a small list, not an overwhelming wall of text.
+8. If nothing in the catalogue fits well, say so honestly rather than forcing a bad match.
+
+CATALOGUE:
+${catalogueText}`;
+
+        const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+
+        const response = await anthropic.messages.create({
+            model: "claude-sonnet-4-5",
+            max_tokens: 800,
+            system: systemPrompt,
+            messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        });
+
+        const textBlock = response.content.find((b) => b.type === "text");
+        const reply = textBlock && "text" in textBlock ? textBlock.text : "";
+
+        return { reply };
+    }
+);
