@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 interface Message {
     role: 'user' | 'assistant';
@@ -9,7 +9,7 @@ interface Message {
 
 // Simple heuristic: if the message contains Arabic script, treat as Arabic (RTL)
 function isArabic(text: string): boolean {
-    return /[\u0600-\u06FF]/.test(text);
+    return /[؀-ۿ]/.test(text);
 }
 
 export default function ChatWidget() {
@@ -26,8 +26,14 @@ export default function ChatWidget() {
         scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }, [messages, loading]);
 
-    const sendMessage = async () => {
-        const trimmed = input.trim();
+    useEffect(() => {
+        const openHandler = () => setIsOpen(true);
+        window.addEventListener('open-chat-widget', openHandler);
+        return () => window.removeEventListener('open-chat-widget', openHandler);
+    }, []);
+
+    const sendMessage = async (text?: string) => {
+        const trimmed = (text ?? input).trim();
         if (!trimmed || loading) return;
 
         const newMessages: Message[] = [...messages, { role: 'user', content: trimmed }];
@@ -64,74 +70,99 @@ export default function ChatWidget() {
         }
     };
 
-    return (
-        <>
-            {/* Floating toggle button */}
-            <button
-                onClick={() => setIsOpen((prev) => !prev)}
-                className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-amber-600 to-orange-700 shadow-lg flex items-center justify-center text-white hover:scale-105 transition-transform"
-                aria-label="Open perfume assistant"
-            >
-                {isOpen ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
-            </button>
+    const suggestions = ['Something light for summer', 'No vanilla at all', 'Under 1,000 EGP'];
 
-            {/* Chat panel */}
+    return (
+        <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-3.5">
             {isOpen && (
-                <div className="fixed bottom-24 right-5 z-50 w-[90vw] max-w-sm h-[70vh] max-h-[560px] bg-white rounded-2xl shadow-2xl border border-amber-200 flex flex-col overflow-hidden">
-                    {/* Header */}
-                    <div className="bg-gradient-to-r from-amber-700 to-orange-800 px-4 py-3 text-white">
-                        <p className="font-semibold text-sm">Perfume Assistant · مساعد العطور</p>
-                        <p className="text-xs text-amber-100/80">Tell me what you like</p>
+                <div
+                    className="w-[90vw] max-w-[376px] max-h-[70vh] bg-ink text-cream flex flex-col overflow-hidden font-sans"
+                    style={{ animation: 'panelIn .3s cubic-bezier(.2,.7,.2,1) both', boxShadow: '0 30px 70px -30px rgba(14,14,14,.6)' }}
+                >
+                    <div className="flex items-center justify-between px-5 py-[18px] border-b border-cream/10">
+                        <div>
+                            <div className="font-serif text-xl leading-[1.1]">Perfume Assistant</div>
+                            <div className="text-[11.5px] opacity-45 mt-0.5">Tell me what you like</div>
+                        </div>
+                        <button
+                            onClick={() => setIsOpen(false)}
+                            className="cursor-pointer bg-transparent border-0 text-[#ff5f6d] text-[12.5px]"
+                        >
+                            close
+                        </button>
                     </div>
 
-                    {/* Messages */}
-                    <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-amber-50/40">
+                    <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-[18px] grid gap-[18px] content-start">
                         {messages.length === 0 && (
-                            <p className="text-sm text-amber-700/60 text-center mt-8 px-4">
-                                Ask me things like "I want something fruity but not too sweet" or "اقترح لي عطر فيه لافندر"
+                            <p className="font-serif italic font-light text-lg leading-[1.44] opacity-75">
+                                Ask me things like "something fruity but not too sweet", or write to me in Arabic.
                             </p>
                         )}
                         {messages.map((m, i) => (
-                            <div
-                                key={i}
-                                dir={isArabic(m.content) ? 'rtl' : 'ltr'}
-                                className={`max-w-[85%] px-3 py-2 rounded-xl text-sm leading-relaxed whitespace-pre-wrap ${m.role === 'user'
-                                        ? 'ml-auto bg-amber-600 text-white rounded-br-sm'
-                                        : 'mr-auto bg-white border border-amber-200 text-gray-800 rounded-bl-sm'
-                                    }`}
-                            >
-                                {m.content}
+                            <div key={i} dir={isArabic(m.content) ? 'rtl' : 'ltr'}>
+                                {m.role === 'user' ? (
+                                    <div className="font-serif italic font-light text-lg leading-[1.44] opacity-90">
+                                        {m.content}
+                                    </div>
+                                ) : (
+                                    <div className="border-l-2 border-red pl-3.5 text-sm leading-[1.7] opacity-80 whitespace-pre-wrap">
+                                        {m.content}
+                                    </div>
+                                )}
                             </div>
                         ))}
                         {loading && (
-                            <div className="mr-auto bg-white border border-amber-200 rounded-xl rounded-bl-sm px-3 py-2 flex items-center gap-2">
-                                <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
-                                <span className="text-xs text-amber-700/60">Thinking…</span>
+                            <div className="flex items-center gap-2 text-[13px] opacity-50">
+                                <Loader2 className="w-4 h-4 animate-spin text-red" />
+                                Thinking…
                             </div>
                         )}
                     </div>
 
-                    {/* Input */}
-                    <div dir={rtl ? 'rtl' : 'ltr'} className="border-t border-amber-100 p-3 flex gap-2 bg-white">
-                        <input
-                            type="text"
-                            value={input}
-                            onChange={(e) => setInput(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            placeholder={rtl ? 'اكتب رسالتك…' : 'Type your message…'}
-                            className="flex-1 text-sm px-3 py-2 rounded-lg border border-amber-200 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/30"
-                        />
-                        <button
-                            onClick={sendMessage}
-                            disabled={loading || !input.trim()}
-                            className="w-9 h-9 flex-shrink-0 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white flex items-center justify-center transition-colors"
-                            aria-label="Send"
-                        >
-                            <Send className="w-4 h-4" />
-                        </button>
+                    {messages.length === 0 && (
+                        <div className="flex gap-[2px] flex-wrap px-5 pb-3">
+                            {suggestions.map((s) => (
+                                <button
+                                    key={s}
+                                    onClick={() => sendMessage(s)}
+                                    className="cursor-pointer bg-cream/[.07] border-0 px-3.5 py-2.5 text-[13px] text-cream transition-colors hover:bg-red"
+                                >
+                                    {s}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    <div dir={rtl ? 'rtl' : 'ltr'} className="px-5 pb-[18px]">
+                        <div className="flex items-center gap-3 py-[11px] border-b border-cream/25">
+                            <input
+                                type="text"
+                                value={input}
+                                onChange={(e) => setInput(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                placeholder={rtl ? 'اكتب رسالتك…' : 'type your message…'}
+                                className="flex-1 border-0 bg-transparent outline-none text-sm text-cream min-w-0"
+                            />
+                            <button
+                                onClick={() => sendMessage()}
+                                disabled={loading || !input.trim()}
+                                className="cursor-pointer bg-transparent border-0 text-red disabled:opacity-30 text-[15px]"
+                                aria-label="Send"
+                            >
+                                ⟶
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
-        </>
+
+            <button
+                onClick={() => setIsOpen((prev) => !prev)}
+                className="cursor-pointer border-0 bg-red text-white w-14 h-14 rounded-full flex items-center justify-center text-xl transition-all hover:bg-ink hover:-translate-y-0.5"
+                aria-label="Open perfume assistant"
+            >
+                {isOpen ? '×' : '✦'}
+            </button>
+        </div>
     );
 }

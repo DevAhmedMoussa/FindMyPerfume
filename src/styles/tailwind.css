@@ -2,3 +2,16 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 @import 'tw-animate-css';
+
+@theme {
+  --font-serif: 'Newsreader', serif;
+  --font-sans: 'Karla', sans-serif;
+  --font-arabic: 'Reem Kufi', sans-serif;
+
+  --color-ink: #0e0e0e;
+  --color-red: #ce1126;
+  --color-red-dark: #8c1420;
+  --color-cream: #fbfaf9;
+  --color-paper: #ffffff;
+  --color-sand: #e6e3df;
+}

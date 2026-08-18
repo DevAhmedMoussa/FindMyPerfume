@@ -1,152 +1,113 @@
-import { useState, useRef, useEffect } from 'react';
-import { Input } from './ui/input';
-import { Badge } from './ui/badge';
-import { X } from 'lucide-react';
+import { noteTint } from '../utils/noteColor';
 
 interface NoteSelectorProps {
   selectedNotes: string[];
   onNotesChange: (notes: string[]) => void;
   availableNotes: string[]; // all real note names fetched from Firestore
+  query: string;
+  onQueryChange: (q: string) => void;
 }
 
-export function NoteSelector({ selectedNotes, onNotesChange, availableNotes }: NoteSelectorProps) {
-  const [inputValue, setInputValue] = useState('');
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+export function NoteSelector({
+  selectedNotes,
+  onNotesChange,
+  availableNotes,
+  query,
+  onQueryChange,
+}: NoteSelectorProps) {
+  const q = query.trim().toLowerCase();
+  const shownNotes = availableNotes.filter((n) => !q || n.toLowerCase().includes(q));
 
-  // Filter: starts-with match, excludes already-selected notes, capped for perf
-  const suggestions = inputValue.trim()
-    ? availableNotes
-      .filter(
-        (n) =>
-          n.toLowerCase().startsWith(inputValue.trim().toLowerCase()) &&
-          !selectedNotes.map((s) => s.toLowerCase()).includes(n.toLowerCase())
-      )
-      .slice(0, 8)
-    : [];
-
-  // Close dropdown on outside click / tap
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent | TouchEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside);
-    };
-  }, []);
-
-  const selectNote = (note: string) => {
-    if (!selectedNotes.map((n) => n.toLowerCase()).includes(note.toLowerCase())) {
-      onNotesChange([...selectedNotes, note]);
-    }
-    setInputValue('');
-    setIsOpen(false);
-    setHighlightedIndex(0);
-  };
-
-  const handleRemoveNote = (note: string) => {
-    onNotesChange(selectedNotes.filter((n) => n !== note));
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!isOpen || suggestions.length === 0) return;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev + 1) % suggestions.length);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      selectNote(suggestions[highlightedIndex]);
-    } else if (e.key === 'Escape') {
-      setIsOpen(false);
-    }
+  const toggleNote = (note: string) => {
+    onNotesChange(
+      selectedNotes.includes(note)
+        ? selectedNotes.filter((n) => n !== note)
+        : selectedNotes.concat(note)
+    );
   };
 
   return (
-    <div className="space-y-6">
-      {/* Input Section */}
-      <div ref={containerRef} className="relative">
-        <label className="block text-sm font-medium text-amber-900 mb-2">
-          Add Perfume Notes
-        </label>
-        <Input
-          type="text"
-          inputMode="search"
-          autoComplete="off"
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            setIsOpen(true);
-            setHighlightedIndex(0);
-          }}
-          onFocus={() => setIsOpen(true)}
-          onKeyDown={handleKeyDown}
-          placeholder="Start typing a note (e.g., Rose, Amber…)"
-          className="h-12 text-base border-amber-200 focus:border-amber-400 focus:ring-amber-400/20"
-        />
+    <div className="grid md:grid-cols-[1fr_300px] gap-10 md:gap-[52px]">
+      <div>
+        <div className="flex items-center gap-4 py-3.5 border-b-2 border-ink max-w-[560px]">
+          <input
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="search notes — jasmine, oud, sea salt…"
+            className="flex-1 border-0 bg-transparent outline-none text-[17px] min-w-0"
+          />
+          <span className="text-[12.5px] opacity-40 whitespace-nowrap">
+            {shownNotes.length} notes
+          </span>
+        </div>
 
-        {/* Dropdown suggestions — touch-friendly row height */}
-        {isOpen && inputValue.trim() && (
-          <div className="absolute z-20 mt-1 w-full max-h-64 overflow-y-auto bg-white border border-amber-200 rounded-lg shadow-lg">
-            {suggestions.length > 0 ? (
-              suggestions.map((note, i) => (
-                <button
-                  key={note}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()} // keep input focused on desktop
-                  onClick={() => selectNote(note)}
-                  className={`w-full text-left px-4 py-3 text-base sm:text-sm sm:py-2 transition-colors ${i === highlightedIndex
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'text-gray-700 active:bg-amber-50 sm:hover:bg-amber-50'
-                    }`}
-                >
-                  {note}
-                </button>
-              ))
-            ) : (
-              <div className="px-4 py-3 text-sm text-gray-400">
-                No matching notes found
-              </div>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-[2px] mt-6">
+          {shownNotes.map((n) => {
+            const on = selectedNotes.includes(n);
+            return (
+              <button
+                key={n}
+                onClick={() => toggleNote(n)}
+                className="cursor-pointer border-0 flex items-center gap-2.5 px-4 py-[11px] text-sm transition-colors"
+                style={{
+                  background: on ? '#0e0e0e' : '#fff',
+                  color: on ? '#fbfaf9' : '#0e0e0e',
+                }}
+              >
+                <span
+                  className="w-3.5 h-3.5 rounded-full flex-shrink-0"
+                  style={{ background: noteTint(n) }}
+                />
+                {n}
+              </button>
+            );
+          })}
+          {shownNotes.length === 0 && (
+            <p className="text-sm opacity-40 py-4">No matching notes.</p>
+          )}
+        </div>
       </div>
 
-      {/* Selected Notes */}
-      {selectedNotes.length > 0 && (
-        <div>
-          <label className="block text-sm font-medium text-amber-900 mb-2">
-            Selected Notes ({selectedNotes.length})
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {selectedNotes.map((note) => (
-              <Badge
-                key={note}
-                variant="secondary"
-                className="bg-amber-100 text-amber-900 border border-amber-300 pr-1 pl-3 py-2 text-sm"
-              >
-                {note}
-                <button
-                  onClick={() => handleRemoveNote(note)}
-                  className="ml-2 hover:bg-amber-300 active:bg-amber-300 rounded-full p-1 transition-colors"
-                  aria-label={`Remove ${note}`}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </Badge>
-            ))}
-          </div>
+      <aside className="md:sticky md:top-24 self-start">
+        <div className="text-[13px] opacity-40 mb-3.5">
+          Your notes · {selectedNotes.length}
         </div>
-      )}
+        {selectedNotes.length > 0 ? (
+          <>
+            <div className="grid gap-[2px]">
+              {selectedNotes.map((n) => (
+                <div
+                  key={n}
+                  className="grid grid-cols-[26px_1fr_auto] gap-3 items-center bg-ink text-cream px-3 py-2.5"
+                >
+                  <span
+                    className="w-[18px] h-[18px] rounded-full"
+                    style={{ background: noteTint(n) }}
+                  />
+                  <span className="text-sm">{n}</span>
+                  <button
+                    onClick={() => toggleNote(n)}
+                    className="bg-transparent border-0 text-cream/50 hover:text-red hover:opacity-100 text-[15px] leading-none cursor-pointer"
+                    aria-label={`Remove ${n}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() => onNotesChange([])}
+              className="cursor-pointer bg-transparent border-0 pt-3.5 text-[13px] opacity-45 hover:opacity-100 hover:text-red transition-colors"
+            >
+              Clear all
+            </button>
+          </>
+        ) : (
+          <p className="text-sm leading-relaxed opacity-50">
+            Nothing picked yet. Choose two or three notes you already know you like.
+          </p>
+        )}
+      </aside>
     </div>
   );
 }

@@ -1,63 +1,84 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Header } from '../components/Header';
 import { getUniqueBrands } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
-import { Loader2, Store } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { optimizeImage } from '../utils/cloudinary';
 
 interface BrandsPageProps {
-    allPerfumes: Perfume[];
-    loading: boolean;
-    error: string | null;
+  allPerfumes: Perfume[];
+  loading: boolean;
+  error: string | null;
 }
 
 export default function BrandsPage({ allPerfumes, loading, error }: BrandsPageProps) {
-    const brands = getUniqueBrands(allPerfumes);
+  const [query, setQuery] = useState('');
+  const brands = getUniqueBrands(allPerfumes);
+  const q = query.trim().toLowerCase();
+  const shown = brands.filter((b) => !q || b.brand.toLowerCase().includes(q));
 
-    return (
-        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50/30 to-amber-50">
-            <Header />
-            <main className="container mx-auto px-4 py-12 max-w-6xl">
-                <h1 className="text-3xl font-bold text-amber-900 mb-8 text-center">Our Brands</h1>
+  return (
+    <div className="min-h-screen bg-cream text-ink font-sans">
+      <Header />
+      <main className="px-5 sm:px-[52px] pt-[50px] pb-24">
+        <h1 className="font-serif font-light text-[44px] sm:text-[64px] lg:text-[84px] leading-none tracking-tight m-0 max-w-[18ch]">
+          The houses behind <span className="italic text-red">the bottles.</span>
+        </h1>
+        <p className="max-w-[52ch] text-[17px] leading-[1.7] opacity-60 mt-[26px]">
+          Every brand in the index, with the notes it returns to again and again.
+        </p>
 
-                {loading ? (
-                    <div className="flex justify-center py-16 text-amber-700/60 gap-3">
-                        <Loader2 className="w-6 h-6 animate-spin" />
-                        <span>Loading brands…</span>
-                    </div>
-                ) : error ? (
-                    <div className="text-center py-12 text-red-700 bg-red-50 rounded-lg border border-red-200 p-6">
-                        {error}
-                    </div>
-                ) : brands.length === 0 ? (
-                    <p className="text-center text-amber-700/60">No brands found yet.</p>
-                ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
-                        {brands.map((b) => (
-                            <Link
-                                key={b.brand}
-                                to={`/brands/${encodeURIComponent(b.brand)}`}
-                                className="flex flex-col items-center gap-3 p-6 bg-white rounded-xl border border-amber-200 hover:shadow-lg hover:-translate-y-1 transition-all"
-                            >
-                                <div className="w-20 h-20 rounded-full overflow-hidden border border-amber-300 bg-white flex items-center justify-center p-2">
-                                    {b.brandUrl ? (
-                                        <img
-                                            src={optimizeImage(b.brandUrl, 160)}
-                                            alt={b.brand}
-                                            loading="lazy"
-                                            decoding="async"
-                                            className="w-full h-full object-contain"
-                                        />
-                                    ) : (
-                                        <Store className="w-8 h-8 text-amber-400/50" />
-                                    )}
-                                </div>
-                                <span className="text-sm font-semibold text-amber-900 text-center">{b.brand}</span>
-                            </Link>
-                        ))}
-                    </div>
-                )}
-            </main>
+        <div className="flex items-center gap-4 py-[13px] border-b-2 border-ink mt-[38px] max-w-[420px]">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="search brands…"
+            className="flex-1 border-0 bg-transparent outline-none text-base min-w-0"
+          />
+          <span className="text-[12.5px] opacity-40">{brands.length}</span>
         </div>
-    );
+
+        {loading ? (
+          <div className="flex justify-center py-16 opacity-50 gap-3">
+            <Loader2 className="w-6 h-6 animate-spin" />
+            <span>Loading brands…</span>
+          </div>
+        ) : error ? (
+          <div className="text-center py-12 text-red">{error}</div>
+        ) : shown.length === 0 ? (
+          <p className="text-center opacity-50 py-12">No brands found.</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[2px] mt-[34px]">
+            {shown.map((b) => (
+              <Link
+                key={b.brand}
+                to={`/brands/${encodeURIComponent(b.brand)}`}
+                className="group bg-white p-6 cursor-pointer transition-colors hover:bg-ink hover:text-cream"
+              >
+                <div className="h-24 flex items-center justify-center">
+                  {b.brandUrl ? (
+                    <img
+                      src={optimizeImage(b.brandUrl, 160)}
+                      alt={b.brand}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-sand" />
+                  )}
+                </div>
+                <div className="font-serif text-2xl leading-[1.12] mt-5">{b.brand}</div>
+                <div className="flex justify-between items-baseline mt-2.5 text-[12.5px] opacity-50">
+                  <span>
+                    {allPerfumes.filter((p) => p.brand === b.brand).length} perfumes
+                  </span>
+                  <span className="text-red group-hover:text-[#ff5f6d]">⟶</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }

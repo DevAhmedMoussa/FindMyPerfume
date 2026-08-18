@@ -1,130 +1,211 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { fetchPerfumeById } from '../data/perfumes';
+import { fetchPerfumeById, fetchPerfumes, getAllNoteNames } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
-import { Badge } from '../components/ui/badge';
-import { Loader2, ArrowLeft, Droplet } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { NoteChip } from '../components/NoteChip';
 import { optimizeImage } from '../utils/cloudinary';
 
+const STRENGTH_STEPS: Record<string, number> = { Light: 1, Medium: 2, Strong: 3 };
+
+function StrengthBars({ strength }: { strength: string }) {
+  const step = STRENGTH_STEPS[strength] || 0;
+  return (
+    <div className="flex gap-[3px] items-end">
+      {[1, 2, 3].map((i) => (
+        <div
+          key={i}
+          style={{
+            width: 4,
+            height: 6 + i * 4,
+            background: i <= step ? '#ce1126' : 'rgba(14,14,14,.16)',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function PerfumeDetailPage() {
-    const { id } = useParams<{ id: string }>();
-    const navigate = useNavigate();
-    const [perfume, setPerfume] = useState<Perfume | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [perfume, setPerfume] = useState<Perfume | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!id) return;
-        setLoading(true);
-        fetchPerfumeById(id)
-            .then((data) => setPerfume(data))
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    fetchPerfumeById(id)
+      .then((data) => setPerfume(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+    window.scrollTo(0, 0);
+  }, [id]);
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-orange-50/30 to-amber-50">
-                <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
-            </div>
-        );
-    }
-
-    if (error || !perfume) {
-        return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-amber-50 via-orange-50/30 to-amber-50">
-                <p className="text-amber-800">Perfume not found.</p>
-                <Link to="/" className="text-amber-700 underline">← Back to home</Link>
-            </div>
-        );
-    }
-
+  if (loading) {
     return (
-        <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50/30 to-amber-50">
-            <div className="container mx-auto px-4 py-8 max-w-4xl">
-                <button
-                    onClick={() => navigate(-1)}
-                    className="inline-flex items-center gap-1.5 text-amber-700 hover:text-amber-900 mb-6 text-sm"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                    Back
-                </button>
-
-                <div className="bg-white rounded-xl border border-amber-200 shadow-lg overflow-hidden">
-                    <div className="h-2 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400"></div>
-
-                    {perfume.imageUrl ? (
-                        <div className="w-full h-80 bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center overflow-hidden">
-                            <img
-                                src={optimizeImage(perfume.imageUrl, 800)}
-                                alt={perfume.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="w-full h-full object-contain p-8"
-                            />
-                        </div>
-                    ) : (
-                        <div className="w-full h-80 bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center">
-                            <Droplet className="w-16 h-16 text-amber-400/50" />
-                        </div>
-                    )}
-
-                    <div className="p-8">
-                        <h1 className="text-3xl font-bold text-amber-900 mb-1">{perfume.name}</h1>
-                        <p className="text-amber-700/80 mb-4">{perfume.brand}</p>
-                        <p className="text-gray-600 mb-6">{perfume.description}</p>
-
-                        <div className="flex items-center gap-6 mb-8 pb-6 border-b border-amber-100">
-                            <div>
-                                <p className="text-xs text-amber-700/60 mb-0.5">Price</p>
-                                <p className="text-2xl font-bold text-amber-900">{perfume.price}</p>
-                            </div>
-                            <div>
-                                <p className="text-xs text-amber-700/60 mb-0.5">Strength</p>
-                                <Badge variant="secondary" className="bg-amber-100 text-amber-900 border-amber-300">
-                                    {perfume.strength}
-                                </Badge>
-                            </div>
-                        </div>
-
-                        {/* Full note breakdown by tier — this is the detail page, so we show it all */}
-                        {perfume.notes.topNotes.length > 0 && (
-                            <div className="mb-6">
-                                <p className="text-sm font-semibold text-amber-900 mb-3">Top Notes</p>
-                                <div className="flex flex-wrap gap-3">
-                                    {perfume.notes.topNotes.map((n) => (
-                                        <NoteChip key={n.noteName} name={n.noteName} imageUrl={n.noteUrl} size="md" />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {perfume.notes.middleNotes.length > 0 && (
-                            <div className="mb-6">
-                                <p className="text-sm font-semibold text-amber-900 mb-3">Middle Notes</p>
-                                <div className="flex flex-wrap gap-3">
-                                    {perfume.notes.middleNotes.map((n) => (
-                                        <NoteChip key={n.noteName} name={n.noteName} imageUrl={n.noteUrl} size="md" />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {perfume.notes.baseNotes.length > 0 && (
-                            <div>
-                                <p className="text-sm font-semibold text-amber-900 mb-3">Base Notes</p>
-                                <div className="flex flex-wrap gap-3">
-                                    {perfume.notes.baseNotes.map((n) => (
-                                        <NoteChip key={n.noteName} name={n.noteName} imageUrl={n.noteUrl} size="md" />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-cream">
+        <Loader2 className="w-8 h-8 animate-spin text-red" />
+      </div>
     );
+  }
+
+  if (error || !perfume) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-cream">
+        <p className="opacity-60">Perfume not found.</p>
+        <Link to="/" className="text-red">← Back to home</Link>
+      </div>
+    );
+  }
+
+  const tiers = [
+    { label: 'Top notes', notes: perfume.notes.topNotes },
+    { label: 'Heart notes', notes: perfume.notes.middleNotes },
+    { label: 'Base notes', notes: perfume.notes.baseNotes },
+  ];
+
+  const openAssistant = () => window.dispatchEvent(new CustomEvent('open-chat-widget'));
+
+  return (
+    <div className="min-h-screen bg-cream text-ink font-sans">
+      <main className="px-5 sm:px-[52px] pt-8 pb-24">
+        <button
+          onClick={() => navigate(-1)}
+          className="cursor-pointer bg-transparent border-0 p-0 text-[13.5px] opacity-45 hover:opacity-100 hover:text-red transition-colors"
+        >
+          ⟵ Back to notes
+        </button>
+
+        <div className="grid md:grid-cols-[.95fr_1.05fr] gap-10 md:gap-[60px] pt-6 items-start">
+          <div className="md:sticky md:top-[100px]">
+            <div className="bg-white aspect-[4/5] flex items-center justify-center">
+              {perfume.imageUrl ? (
+                <img
+                  src={optimizeImage(perfume.imageUrl, 800)}
+                  alt={perfume.name}
+                  className="w-full h-full object-contain p-8"
+                />
+              ) : (
+                <div className="w-[146px] h-[280px] bg-sand" />
+              )}
+            </div>
+            <div className="flex gap-[2px] mt-5">
+              <button
+                onClick={openAssistant}
+                className="flex-1 cursor-pointer border-0 bg-ink text-cream py-[15px] text-[13.5px] transition-colors hover:bg-red"
+              >
+                Ask about this one
+              </button>
+              <button className="flex-1 cursor-pointer border border-ink/20 bg-transparent py-[15px] text-[13.5px] transition-colors hover:border-red hover:text-red">
+                Save
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <Link to={`/brands/${encodeURIComponent(perfume.brand)}`} className="text-[13.5px] text-red">
+              {perfume.brand} ⟶
+            </Link>
+            <h1 className="font-serif font-light text-[44px] sm:text-[58px] lg:text-[70px] leading-[.98] tracking-tight mt-3 mb-0">
+              {perfume.name}
+            </h1>
+            <div className="flex items-baseline gap-5 mt-6 pb-6 border-b border-ink/10 flex-wrap">
+              <span className="font-serif text-[31px]">{perfume.price}</span>
+              <div className="flex items-center gap-2.5">
+                <StrengthBars strength={perfume.strength} />
+                <span className="text-[13.5px] opacity-50">Strength · {perfume.strength}</span>
+              </div>
+            </div>
+            <p className="text-lg leading-[1.72] mt-7 max-w-[56ch] opacity-80">
+              {perfume.description}
+            </p>
+
+            <div className="mt-12">
+              <div className="text-[13px] opacity-40 pb-4 border-b border-ink/10">Notes</div>
+              <div className="grid gap-8 pt-[26px]">
+                {tiers.map(
+                  (tier) =>
+                    tier.notes.length > 0 && (
+                      <div key={tier.label} className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4 sm:gap-[26px] items-start">
+                        <div>
+                          <div className="font-serif text-[22px] leading-[1.1]">{tier.label}</div>
+                          <div className="text-[12.5px] opacity-40 mt-[3px]">
+                            {tier.notes.length} notes
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-5">
+                          {tier.notes.map((n) => (
+                            <NoteChip key={n.noteName} name={n.noteName} imageUrl={n.noteUrl} size="md" />
+                          ))}
+                        </div>
+                      </div>
+                    )
+                )}
+              </div>
+            </div>
+
+            <SimilarPerfumes current={perfume} />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function SimilarPerfumes({ current }: { current: Perfume }) {
+  const [all, setAll] = useState<Perfume[]>([]);
+
+  useEffect(() => {
+    fetchPerfumes().then(setAll);
+  }, []);
+
+  const currentNotes = getAllNoteNames(current);
+  const similar = all
+    .filter((p) => p.id !== current.id)
+    .map((p) => {
+      const shared = getAllNoteNames(p).filter((n) => currentNotes.includes(n));
+      return { p, shared };
+    })
+    .sort((a, b) => b.shared.length - a.shared.length)
+    .slice(0, 3);
+
+  if (similar.length === 0) return null;
+
+  return (
+    <div className="mt-14">
+      <div className="flex items-baseline justify-between pb-5 border-b border-ink/10">
+        <h3 className="font-serif font-light text-[30px] tracking-tight m-0">Similar perfumes</h3>
+        <span className="text-[13px] opacity-40 hidden sm:inline">Ranked by shared notes</span>
+      </div>
+      {similar.map(({ p, shared }) => (
+        <Link
+          key={p.id}
+          to={`/perfume/${p.id}`}
+          className="grid grid-cols-[56px_1fr_auto] sm:grid-cols-[56px_1fr_auto_auto] gap-4 sm:gap-6 items-center py-[18px] border-b border-ink/10 cursor-pointer transition-[padding] hover:pl-3"
+        >
+          <div className="h-14 bg-white flex items-center justify-center">
+            {p.imageUrl ? (
+              <img src={optimizeImage(p.imageUrl, 100)} alt={p.name} className="w-full h-full object-contain p-1" />
+            ) : (
+              <div className="w-[17px] h-[33px] bg-sand" />
+            )}
+          </div>
+          <div>
+            <div className="font-serif text-[22px] leading-[1.1]">{p.name}</div>
+            <div className="text-[13px] opacity-45 mt-[3px]">
+              {p.brand} · {p.price}
+            </div>
+          </div>
+          <span className="text-[13px] opacity-55 max-w-[30ch] hidden sm:inline truncate">
+            {shared.join(' · ') || 'similar strength'}
+          </span>
+          <span className="font-serif text-[21px] text-red">
+            {Math.round((shared.length / Math.max(currentNotes.length, 1)) * 100)}%
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
 }
