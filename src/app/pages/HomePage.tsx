@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { Header } from '../components/Header';
 import { NoteSelector } from '../components/NoteSelector';
 import { PerfumeRecommendation } from '../components/PerfumeRecommendation';
+import { FeaturedCarousel } from '../components/FeaturedCarousel';
 import {
   getRecommendedPerfumes,
   getAllUniqueNoteNames,
+  getPopularNoteNames,
   getUniqueBrands,
 } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
@@ -30,8 +32,8 @@ export default function HomePage({
   const [noteQuery, setNoteQuery] = useState('');
   const recommendedPerfumes = getRecommendedPerfumes(allPerfumes, selectedNotes);
   const availableNotes = getAllUniqueNoteNames(allPerfumes);
+  const popularNotes = getPopularNoteNames(allPerfumes, 6);
   const brands = getUniqueBrands(allPerfumes);
-  const hero = allPerfumes[0];
 
   const openAssistant = () => window.dispatchEvent(new CustomEvent('open-chat-widget'));
 
@@ -83,28 +85,7 @@ export default function HomePage({
               </div>
             </div>
 
-            {hero && (
-              <Link to={`/perfume/${hero.id}`} className="relative block cursor-pointer group">
-                <div className="absolute right-0 top-[34px] w-[68%] h-[76%] bg-red" />
-                <div className="relative bg-white aspect-[4/5] flex items-center justify-center mr-8 sm:mr-[50px] transition-transform duration-500 group-hover:-translate-y-1.5">
-                  {hero.imageUrl ? (
-                    <img
-                      src={optimizeImage(hero.imageUrl, 500)}
-                      alt={hero.name}
-                      className="w-full h-full object-contain p-8"
-                    />
-                  ) : (
-                    <div className="w-[120px] h-[230px] bg-sand" />
-                  )}
-                  <div className="absolute left-0 bottom-0 bg-ink text-cream px-5 py-3.5">
-                    <div className="font-serif text-[26px] leading-[1.06]">{hero.name}</div>
-                    <div className="text-[12.5px] opacity-55 mt-[3px]">
-                      {hero.brand} · {hero.price}
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            )}
+            <FeaturedCarousel perfumes={allPerfumes} />
           </section>
 
           {/* Note selector */}
@@ -122,6 +103,7 @@ export default function HomePage({
                 selectedNotes={selectedNotes}
                 onNotesChange={setSelectedNotes}
                 availableNotes={availableNotes}
+                popularNotes={popularNotes}
                 query={noteQuery}
                 onQueryChange={setNoteQuery}
               />

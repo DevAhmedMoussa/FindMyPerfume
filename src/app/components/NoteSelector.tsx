@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { noteTint } from '../utils/noteColor';
 
 interface NoteSelectorProps {
   selectedNotes: string[];
   onNotesChange: (notes: string[]) => void;
   availableNotes: string[]; // all real note names fetched from Firestore
+  popularNotes: string[]; // curated subset shown by default
   query: string;
   onQueryChange: (q: string) => void;
 }
@@ -12,11 +14,19 @@ export function NoteSelector({
   selectedNotes,
   onNotesChange,
   availableNotes,
+  popularNotes,
   query,
   onQueryChange,
 }: NoteSelectorProps) {
+  const [showAll, setShowAll] = useState(false);
   const q = query.trim().toLowerCase();
-  const shownNotes = availableNotes.filter((n) => !q || n.toLowerCase().includes(q));
+  const isFiltering = q.length > 0;
+
+  const shownNotes = isFiltering
+    ? availableNotes.filter((n) => n.toLowerCase().includes(q))
+    : showAll
+      ? availableNotes
+      : popularNotes;
 
   const toggleNote = (note: string) => {
     onNotesChange(
@@ -37,7 +47,7 @@ export function NoteSelector({
             className="flex-1 border-0 bg-transparent outline-none text-[17px] min-w-0"
           />
           <span className="text-[12.5px] opacity-40 whitespace-nowrap">
-            {shownNotes.length} notes
+            {isFiltering ? `${shownNotes.length} notes` : showAll ? `${availableNotes.length} notes` : 'popular'}
           </span>
         </div>
 
@@ -66,6 +76,23 @@ export function NoteSelector({
             <p className="text-sm opacity-40 py-4">No matching notes.</p>
           )}
         </div>
+
+        {!isFiltering && !showAll && availableNotes.length > popularNotes.length && (
+          <button
+            onClick={() => setShowAll(true)}
+            className="cursor-pointer bg-transparent border-0 mt-5 text-[13px] text-red hover:text-red-dark transition-colors"
+          >
+            Show all {availableNotes.length} notes ⟶
+          </button>
+        )}
+        {!isFiltering && showAll && (
+          <button
+            onClick={() => setShowAll(false)}
+            className="cursor-pointer bg-transparent border-0 mt-5 text-[13px] opacity-45 hover:opacity-100 hover:text-red transition-colors"
+          >
+            Show popular notes only
+          </button>
+        )}
       </div>
 
       <aside className="md:sticky md:top-24 self-start">

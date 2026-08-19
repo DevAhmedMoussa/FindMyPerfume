@@ -66,8 +66,6 @@ export default function PerfumeDetailPage() {
     { label: 'Base notes', notes: perfume.notes.baseNotes },
   ];
 
-  const openAssistant = () => window.dispatchEvent(new CustomEvent('open-chat-widget'));
-
   return (
     <div className="min-h-screen bg-cream text-ink font-sans">
       <main className="px-5 sm:px-[52px] pt-8 pb-24">
@@ -91,17 +89,9 @@ export default function PerfumeDetailPage() {
                 <div className="w-[146px] h-[280px] bg-sand" />
               )}
             </div>
-            <div className="flex gap-[2px] mt-5">
-              <button
-                onClick={openAssistant}
-                className="flex-1 cursor-pointer border-0 bg-ink text-cream py-[15px] text-[13.5px] transition-colors hover:bg-red"
-              >
-                Ask about this one
-              </button>
-              <button className="flex-1 cursor-pointer border border-ink/20 bg-transparent py-[15px] text-[13.5px] transition-colors hover:border-red hover:text-red">
-                Save
-              </button>
-            </div>
+            <button className="w-full mt-5 cursor-pointer border border-ink/20 bg-transparent py-[15px] text-[13.5px] transition-colors hover:border-red hover:text-red">
+              Save
+            </button>
           </div>
 
           <div>

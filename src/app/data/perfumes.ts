@@ -62,6 +62,18 @@ export function getAllUniqueNoteNames(perfumes: Perfume[]): string[] {
   return Array.from(nameSet).sort((a, b) => a.localeCompare(b));
 }
 
+// ─── Most-used note names across the catalogue, most common first ───────────
+export function getPopularNoteNames(perfumes: Perfume[], limit = 6): string[] {
+  const counts = new Map<string, number>();
+  perfumes.forEach((p) => {
+    getAllNoteNames(p).forEach((name) => counts.set(name, (counts.get(name) || 0) + 1));
+  });
+  return Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([name]) => name);
+}
+
 // ─── Scoring ──────────────────────────────────────────────────────────────
 export function calculateMatchScore(
   selectedNotes: string[],

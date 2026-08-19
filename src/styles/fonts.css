@@ -1,33 +1,35 @@
-body {
-  margin: 0;
-  background: #fbfaf9;
-  color: #0e0e0e;
-  font-family: 'Karla', sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
+@layer base {
+  body {
+    margin: 0;
+    background: #fbfaf9;
+    color: #0e0e0e;
+    font-family: 'Karla', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
 
-a {
-  color: #ce1126;
-  text-decoration: none;
-}
-a:hover {
-  color: #8c1420;
-}
+  a {
+    color: #ce1126;
+    text-decoration: none;
+  }
+  a:hover {
+    color: #8c1420;
+  }
 
-::selection {
-  background: #ce1126;
-  color: #fff;
-}
+  ::selection {
+    background: #ce1126;
+    color: #fff;
+  }
 
-input,
-button,
-select {
-  font: inherit;
-  color: inherit;
-}
-input::placeholder {
-  color: currentColor;
-  opacity: 0.4;
+  input,
+  button,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  input::placeholder {
+    color: currentColor;
+    opacity: 0.4;
+  }
 }
 
 @keyframes fadeUp {

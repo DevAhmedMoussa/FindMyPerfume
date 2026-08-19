@@ -54,7 +54,7 @@ export function Header() {
       <div className="flex items-center gap-4 sm:gap-[18px]">
         <button
           onClick={openAssistant}
-          className="cursor-pointer border-0 bg-red text-white px-5 py-[11px] text-[13.5px] transition-colors hover:bg-ink"
+          className="cursor-pointer border-0 bg-red text-white px-5 py-[11px] text-[13.5px] transition-colors hover:bg-ink hover:text-[#ff5f6d]"
         >
           Perfume Assistant
         </button>
