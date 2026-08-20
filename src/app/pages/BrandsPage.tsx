@@ -54,7 +54,7 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
               <Link
                 key={b.brand}
                 to={`/brands/${encodeURIComponent(b.brand)}`}
-                className="group bg-white p-6 cursor-pointer transition-colors hover:bg-ink hover:text-cream"
+                className="group bg-white p-6 cursor-pointer ring-1 ring-inset ring-transparent transition-all hover:ring-ink/15 hover:-translate-y-1 hover:shadow-[0_18px_36px_-24px_rgba(14,14,14,.35)]"
               >
                 <div className="h-24 flex items-center justify-center">
                   {b.brandUrl ? (
@@ -72,7 +72,7 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
                   <span>
                     {allPerfumes.filter((p) => p.brand === b.brand).length} perfumes
                   </span>
-                  <span className="text-red group-hover:text-[#ff5f6d]">⟶</span>
+                  <span className="text-red group-hover:text-red-dark transition-colors">⟶</span>
                 </div>
               </Link>
             ))}

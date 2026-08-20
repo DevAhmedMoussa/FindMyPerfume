@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { Perfume } from '../data/perfumes';
 import { optimizeImage } from '../utils/cloudinary';
@@ -7,82 +7,117 @@ interface FeaturedCarouselProps {
   perfumes: Perfume[];
 }
 
+const AUTOPLAY_MS = 5000;
+
 export function FeaturedCarousel({ perfumes }: FeaturedCarouselProps) {
   const [index, setIndex] = useState(0);
-  const items = perfumes.slice(0, 10);
+  const items = perfumes.slice(0, 8);
 
   useEffect(() => {
     if (items.length < 2) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % items.length), 5000);
+    const t = setInterval(() => setIndex((i) => (i + 1) % items.length), AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [items.length]);
+  }, [items.length, index]);
 
   if (items.length === 0) return null;
 
-  const perfume = items[index % items.length];
-  const prev = () => setIndex((i) => (i - 1 + items.length) % items.length);
-  const next = () => setIndex((i) => (i + 1) % items.length);
+  const current = items[index % items.length];
 
   return (
-    <div className="relative">
-      <Link to={`/perfume/${perfume.id}`} className="relative block cursor-pointer group">
-        <div className="absolute right-0 top-[34px] w-[68%] h-[76%] bg-red" />
-        <div className="relative bg-white aspect-[4/5] flex items-center justify-center mr-8 sm:mr-[50px] transition-transform duration-500 group-hover:-translate-y-1.5 overflow-hidden">
-          {perfume.imageUrl ? (
-            <img
-              key={perfume.id}
-              src={optimizeImage(perfume.imageUrl, 500)}
-              alt={perfume.name}
-              className="w-full h-full object-contain p-8"
-            />
-          ) : (
-            <div className="w-[120px] h-[230px] bg-sand" />
-          )}
-          <div className="absolute left-0 bottom-0 bg-ink text-cream px-5 py-3.5">
-            <div className="font-serif text-[26px] leading-[1.06]">{perfume.name}</div>
-            <div className="text-[12.5px] opacity-55 mt-[3px]">
-              {perfume.brand} · {perfume.price}
-            </div>
-          </div>
-        </div>
-      </Link>
+    <div className="w-full max-w-[400px] mx-auto md:mx-0">
+      <div className="flex items-center gap-2.5 text-[11px] uppercase tracking-[.14em] opacity-45 mb-4">
+        <span className="w-[5px] h-[5px] rounded-full bg-red" />
+        Now in the spotlight
+      </div>
 
+      {/* Fanned card stack */}
+      <div className="relative h-[300px] sm:h-[340px]" style={{ perspective: 900 }}>
+        {items.map((p, i) => {
+          const len = items.length;
+          const diff = ((i - index + len) % len);
+          const rel = diff > len / 2 ? diff - len : diff; // -.. 0 .. +..
+
+          let style: CSSProperties;
+          if (rel === 0) {
+            style = { transform: 'translateX(0) rotate(0deg) scale(1)', opacity: 1, zIndex: 30 };
+          } else if (rel === 1 || rel === -(len - 1)) {
+            style = { transform: 'translateX(64px) rotate(7deg) scale(.86)', opacity: 0.5, zIndex: 20 };
+          } else if (rel === -1 || rel === len - 1) {
+            style = { transform: 'translateX(-64px) rotate(-7deg) scale(.86)', opacity: 0.5, zIndex: 20 };
+          } else {
+            style = { transform: 'translateX(0) scale(.6)', opacity: 0, zIndex: 0 };
+          }
+          const interactive = rel === 0;
+
+          return (
+            <Link
+              key={p.id}
+              to={`/perfume/${p.id}`}
+              onClick={(e) => {
+                if (!interactive) {
+                  e.preventDefault();
+                  setIndex(i);
+                }
+              }}
+              className="absolute inset-0 flex items-center justify-center transition-all duration-500 ease-out"
+              style={{ ...style, pointerEvents: Math.abs(rel) <= 1 ? 'auto' : 'none' }}
+            >
+              <div className="relative w-[220px] sm:w-[240px] aspect-[3/4] bg-white shadow-[0_24px_48px_-24px_rgba(14,14,14,.4)] flex items-center justify-center">
+                {p.imageUrl ? (
+                  <img
+                    src={optimizeImage(p.imageUrl, 400)}
+                    alt={p.name}
+                    className="w-full h-full object-contain p-7"
+                  />
+                ) : (
+                  <div className="w-[90px] h-[170px] bg-sand" />
+                )}
+                {interactive && (
+                  <span className="absolute top-3 left-3 bg-red text-white text-[10px] uppercase tracking-wider px-2 py-1">
+                    Featured
+                  </span>
+                )}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Title block for the active perfume */}
+      <div key={current.id} className="mt-6" style={{ animation: 'fadeUp .4s ease both' }}>
+        <div className="font-serif text-[26px] leading-[1.1]">{current.name}</div>
+        <div className="text-[13px] opacity-50 mt-1">
+          {current.brand} · {current.price}
+        </div>
+      </div>
+
+      {/* Rail: numbered index + autoplay progress */}
       {items.length > 1 && (
-        <>
-          <div className="flex gap-6 mt-4 mr-8 sm:mr-[50px] justify-end">
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                prev();
-              }}
-              aria-label="Previous perfume"
-              className="cursor-pointer bg-transparent border-0 text-lg opacity-45 hover:opacity-100 hover:text-red transition-colors"
-            >
-              ←
-            </button>
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                next();
-              }}
-              aria-label="Next perfume"
-              className="cursor-pointer bg-transparent border-0 text-lg opacity-45 hover:opacity-100 hover:text-red transition-colors"
-            >
-              →
-            </button>
-          </div>
-          <div className="flex gap-1.5 mt-2 mr-8 sm:mr-[50px] justify-end">
+        <div className="flex items-center gap-4 mt-5">
+          <div className="flex gap-1">
             {items.map((p, i) => (
               <button
                 key={p.id}
                 onClick={() => setIndex(i)}
                 aria-label={`Show ${p.name}`}
-                className="cursor-pointer border-0 p-0 w-[6px] h-[6px] rounded-full transition-colors"
-                style={{ background: i === index ? '#ce1126' : 'rgba(14,14,14,.18)' }}
-              />
+                className="cursor-pointer border-0 bg-transparent p-0 relative h-[2px] w-6 overflow-hidden"
+              >
+                <span className="absolute inset-0 bg-ink/15" />
+                {i === index && (
+                  <span
+                    key={index}
+                    className="absolute inset-y-0 left-0 bg-red"
+                    style={{ animation: `railFill ${AUTOPLAY_MS}ms linear forwards` }}
+                  />
+                )}
+                {i < index && <span className="absolute inset-0 bg-red" />}
+              </button>
             ))}
           </div>
-        </>
+          <span className="text-[11px] opacity-40 whitespace-nowrap">
+            {String(index + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+          </span>
+        </div>
       )}
     </div>
   );
