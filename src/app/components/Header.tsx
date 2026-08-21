@@ -1,16 +1,51 @@
 import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "../context/AuthContext";
+import { useWishlist } from "../context/WishlistContext";
+import { LoginModal } from "./auth/LoginModal";
+import type { User } from "firebase/auth";
+
+function getInitial(user: User): string {
+  const source = user.displayName || user.email || "";
+  return source.trim().charAt(0).toUpperCase() || "?";
+}
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const atHome = location.pathname === "/";
   const atBrands = location.pathname.startsWith("/brands");
+  const { user, signOutUser } = useAuth();
+  const { wishlistIds } = useWishlist();
 
   const openAssistant = () => {
     window.dispatchEvent(new CustomEvent("open-chat-widget"));
     setMenuOpen(false);
+  };
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onClickOutside = (e: MouseEvent) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, [accountMenuOpen]);
+
+  const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    setMenuOpen(false);
+    try {
+      await signOutUser();
+    } catch (err) {
+      console.error("Sign out failed:", err);
+    }
   };
 
   return (
@@ -58,6 +93,65 @@ export function Header() {
         >
           Perfume Assistant
         </button>
+
+        {/* Account control — desktop/tablet only; mobile equivalent lives in the hamburger menu below */}
+        <div className="hidden sm:block relative" ref={accountMenuRef}>
+          {user ? (
+            <>
+              <button
+                onClick={() => setAccountMenuOpen((v) => !v)}
+                aria-label="Account menu"
+                className="cursor-pointer border-0 w-9 h-9 rounded-full bg-ink text-cream font-serif text-[15px] flex items-center justify-center overflow-hidden flex-shrink-0"
+              >
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  getInitial(user)
+                )}
+              </button>
+              {accountMenuOpen && (
+                <div
+                  className="absolute right-0 top-[calc(100%+12px)] w-56 bg-cream border border-ink/10 shadow-[0_20px_50px_-20px_rgba(14,14,14,.4)] py-1.5"
+                  style={{ animation: "panelIn .22s cubic-bezier(.2,.7,.2,1) both" }}
+                >
+                  <div className="px-4 py-2.5 border-b border-ink/10">
+                    <div className="text-[13.5px] truncate">{user.displayName || "Signed in"}</div>
+                    <div className="text-[11.5px] opacity-45 truncate">{user.email}</div>
+                  </div>
+                  <Link
+                    to="/profile"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="block px-4 py-2.5 text-[13px] hover:bg-ink hover:text-cream transition-colors"
+                  >
+                    Profile
+                  </Link>
+                  <Link
+                    to="/wishlist"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="flex items-center justify-between px-4 py-2.5 text-[13px] hover:bg-ink hover:text-cream transition-colors"
+                  >
+                    Wishlist
+                    <span className="opacity-50">{wishlistIds.size}</span>
+                  </Link>
+                  <button
+                    onClick={handleSignOut}
+                    className="cursor-pointer bg-transparent border-0 w-full text-left px-4 py-2.5 text-[13px] text-red hover:bg-ink hover:text-cream transition-colors"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <button
+              onClick={() => setLoginOpen(true)}
+              className="cursor-pointer border border-ink/20 bg-transparent px-5 py-[10px] text-[13.5px] transition-colors hover:border-red hover:text-red"
+            >
+              Sign in
+            </button>
+          )}
+        </div>
+
         <button
           className="sm:hidden p-2 -mr-2"
           onClick={() => setMenuOpen((v) => !v)}
@@ -78,8 +172,52 @@ export function Header() {
           <button className="py-2 opacity-80 text-left bg-transparent border-0 cursor-pointer">
             About
           </button>
+
+          <div className="mt-2 pt-3 border-t border-ink/10">
+            {user ? (
+              <>
+                <div className="pb-2">
+                  <div className="text-[14px]">{user.displayName || "Signed in"}</div>
+                  <div className="text-[12px] opacity-45 truncate">{user.email}</div>
+                </div>
+                <Link
+                  to="/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="block py-2 text-[14px] opacity-80"
+                >
+                  Profile
+                </Link>
+                <Link
+                  to="/wishlist"
+                  onClick={() => setMenuOpen(false)}
+                  className="py-2 text-[14px] opacity-80 flex items-center justify-between"
+                >
+                  Wishlist
+                  <span className="opacity-50">{wishlistIds.size}</span>
+                </Link>
+                <button
+                  onClick={handleSignOut}
+                  className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-left w-full"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => {
+                  setMenuOpen(false);
+                  setLoginOpen(true);
+                }}
+                className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-left w-full"
+              >
+                Sign in
+              </button>
+            )}
+          </div>
         </nav>
       )}
+
+      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
     </header>
   );
 }

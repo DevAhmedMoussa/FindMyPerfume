@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 interface Message {
     role: 'user' | 'assistant';
@@ -18,6 +19,7 @@ export default function ChatWidget() {
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const { user } = useAuth();
 
     const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
     const rtl = lastUserMessage ? isArabic(lastUserMessage.content) : isArabic(input);
@@ -44,7 +46,7 @@ export default function ChatWidget() {
         try {
             const functions = getFunctions();
             const perfumeChat = httpsCallable(functions, 'perfumeChat');
-            const result = await perfumeChat({ messages: newMessages });
+            const result = await perfumeChat({ messages: newMessages, uid: user?.uid });
             const reply = (result.data as { reply: string }).reply;
             setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
         } catch (err) {

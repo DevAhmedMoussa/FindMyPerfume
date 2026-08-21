@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage.tsx';
 import PerfumeDetailPage from './pages/PerfumeDetailPage';
 import BrandsPage from './pages/BrandsPage.tsx';
 import BrandDetailPage from './pages/BrandDetailPage.tsx';
+import ProfilePage from './pages/ProfilePage.tsx';
+import WishlistPage from './pages/WishlistPage.tsx';
 import { fetchPerfumes } from './data/perfumes';
 import type { Perfume } from './data/perfumes';
 import { lazy, Suspense } from 'react';
@@ -46,6 +48,11 @@ export default function App() {
         <Route
           path="/brands/:brandSlug"
           element={<BrandDetailPage allPerfumes={allPerfumes} loading={loading} error={error} />}
+        />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route
+          path="/wishlist"
+          element={<WishlistPage allPerfumes={allPerfumes} loading={loading} error={error} />}
         />
       </Routes>
       <Suspense fallback={null}>

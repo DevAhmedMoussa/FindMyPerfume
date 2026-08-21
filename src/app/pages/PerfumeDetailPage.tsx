@@ -4,6 +4,9 @@ import { fetchPerfumeById, fetchPerfumes, getAllNoteNames } from '../data/perfum
 import type { Perfume } from '../data/perfumes';
 import { Loader2 } from 'lucide-react';
 import { NoteChip } from '../components/NoteChip';
+import { LoginModal } from '../components/auth/LoginModal';
+import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
 import { optimizeImage } from '../utils/cloudinary';
 
 const STRENGTH_STEPS: Record<string, number> = { Light: 1, Medium: 2, Strong: 3 };
@@ -29,9 +32,13 @@ function StrengthBars({ strength }: { strength: string }) {
 export default function PerfumeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { isSaved, toggleWishlist } = useWishlist();
   const [perfume, setPerfume] = useState<Perfume | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [savingWishlist, setSavingWishlist] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -66,6 +73,23 @@ export default function PerfumeDetailPage() {
     { label: 'Base notes', notes: perfume.notes.baseNotes },
   ];
 
+  const saved = isSaved(perfume.id);
+
+  const handleSaveClick = async () => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    setSavingWishlist(true);
+    try {
+      await toggleWishlist(perfume.id);
+    } catch (err) {
+      console.error('Wishlist toggle failed:', err);
+    } finally {
+      setSavingWishlist(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-cream text-ink font-sans">
       <main className="px-5 sm:px-[52px] pt-8 pb-24">
@@ -89,8 +113,16 @@ export default function PerfumeDetailPage() {
                 <div className="w-[146px] h-[280px] bg-sand" />
               )}
             </div>
-            <button className="w-full mt-5 cursor-pointer border border-ink/20 bg-transparent py-[15px] text-[13.5px] transition-colors hover:border-red hover:text-red">
-              Save
+            <button
+              onClick={handleSaveClick}
+              disabled={savingWishlist}
+              className={`w-full mt-5 cursor-pointer py-[15px] text-[13.5px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                saved
+                  ? 'border-0 bg-ink text-cream hover:bg-red'
+                  : 'border border-ink/20 bg-transparent hover:border-red hover:text-red'
+              }`}
+            >
+              {savingWishlist ? 'Saving…' : saved ? 'Saved ✓' : 'Save'}
             </button>
           </div>
 
@@ -140,6 +172,7 @@ export default function PerfumeDetailPage() {
           </div>
         </div>
       </main>
+      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
     </div>
   );
 }

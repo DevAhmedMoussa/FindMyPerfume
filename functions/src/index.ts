@@ -15,16 +15,125 @@ interface ChatMessage {
 
 interface ChatRequest {
     messages: ChatMessage[]; // full conversation history, latest message last
+    uid?: string; // optional signed-in user, for personalized memory
+}
+
+// ── Personalized preference memory (MVP heuristic, scaffolded per the auth
+// task — reads/writes the same users/{uid}.preferences shape the client
+// creates on sign-up) ──────────────────────────────────────────────────────
+interface StoredPreferences {
+    likedNotes: string[];
+    dislikedNotes: string[];
+    likedBrands: string[];
+}
+
+const EMPTY_PREFERENCES: StoredPreferences = {
+    likedNotes: [],
+    dislikedNotes: [],
+    likedBrands: [],
+};
+
+async function loadPreferences(uid: string): Promise<StoredPreferences> {
+    try {
+        const snapshot = await db.collection("users").doc(uid).get();
+        const prefs = snapshot.data()?.preferences as Partial<StoredPreferences> | undefined;
+        return {
+            likedNotes: prefs?.likedNotes ?? [],
+            dislikedNotes: prefs?.dislikedNotes ?? [],
+            likedBrands: prefs?.likedBrands ?? [],
+        };
+    } catch (err) {
+        console.error("Failed to load user preferences:", err);
+        return EMPTY_PREFERENCES;
+    }
+}
+
+const NEGATION_WORDS = [
+    "no", "not", "without", "avoid", "hate", "dislike", "don't", "dont", "never",
+    "لا", "بدون", "مش", "مافيش", "مابحبش", "أكره", "اكره", "تجنب",
+];
+
+// Very small heuristic — not real NLU. Flags a catalogue note/brand as
+// "mentioned" when it appears in the user's latest message, and treats it as
+// disliked only if a negation word appears shortly before it. Good enough for
+// an MVP summary; a proper extraction pass can replace this later.
+function extractPreferenceSignals(
+    latestUserMessage: string,
+    perfumes: { topNotes: string; middleNotes: string; baseNotes: string; brand: string }[]
+): StoredPreferences {
+    const text = latestUserMessage.toLowerCase();
+
+    const noteSet = new Set<string>();
+    perfumes.forEach((p) => {
+        [p.topNotes, p.middleNotes, p.baseNotes]
+            .join(", ")
+            .split(",")
+            .map((n) => n.trim())
+            .filter(Boolean)
+            .forEach((n) => noteSet.add(n));
+    });
+    const brandSet = new Set(perfumes.map((p) => p.brand).filter(Boolean));
+
+    const nearbyNegation = (index: number) => {
+        const before = text.slice(Math.max(0, index - 25), index);
+        return NEGATION_WORDS.some((w) => before.includes(w));
+    };
+
+    const likedNotes: string[] = [];
+    const dislikedNotes: string[] = [];
+    const likedBrands: string[] = [];
+
+    noteSet.forEach((note) => {
+        const idx = text.indexOf(note.toLowerCase());
+        if (idx === -1) return;
+        if (nearbyNegation(idx)) dislikedNotes.push(note);
+        else likedNotes.push(note);
+    });
+
+    brandSet.forEach((brand) => {
+        const idx = text.indexOf(brand.toLowerCase());
+        if (idx === -1 || nearbyNegation(idx)) return;
+        likedBrands.push(brand);
+    });
+
+    return { likedNotes, dislikedNotes, likedBrands };
+}
+
+function mergeUnique(existing: string[], incoming: string[], cap = 15): string[] {
+    return Array.from(new Set([...existing, ...incoming])).slice(-cap);
+}
+
+async function updatePreferences(
+    uid: string,
+    signals: StoredPreferences,
+    existing: StoredPreferences
+): Promise<void> {
+    try {
+        await db.collection("users").doc(uid).set(
+            {
+                preferences: {
+                    likedNotes: mergeUnique(existing.likedNotes, signals.likedNotes),
+                    dislikedNotes: mergeUnique(existing.dislikedNotes, signals.dislikedNotes),
+                    likedBrands: mergeUnique(existing.likedBrands, signals.likedBrands),
+                },
+            },
+            { merge: true }
+        );
+    } catch (err) {
+        console.error("Failed to update user preferences:", err);
+    }
 }
 
 export const perfumeChat = onCall(
     { secrets: [ANTHROPIC_API_KEY], cors: true },
     async (request) => {
-        const { messages } = request.data as ChatRequest;
+        const { messages, uid } = request.data as ChatRequest;
 
         if (!messages || messages.length === 0) {
             throw new HttpsError("invalid-argument", "No messages provided.");
         }
+
+        const existingPreferences = uid ? await loadPreferences(uid) : EMPTY_PREFERENCES;
 
         // ── Fetch the full perfume catalogue ──────────────────────────────────
         const snapshot = await db.collection("perfumes").get();
@@ -69,7 +178,19 @@ RULES:
 8. If nothing in the catalogue fits well, say so honestly rather than forcing a bad match.
 
 CATALOGUE:
-${catalogueText}`;
+${catalogueText}${
+            uid &&
+            (existingPreferences.likedNotes.length ||
+                existingPreferences.dislikedNotes.length ||
+                existingPreferences.likedBrands.length)
+                ? `
+
+KNOWN PREFERENCES FOR THIS RETURNING USER (from past conversations — helpful context, not a hard rule):
+- Likes notes: ${existingPreferences.likedNotes.join(", ") || "—"}
+- Dislikes notes: ${existingPreferences.dislikedNotes.join(", ") || "—"}
+- Likes brands: ${existingPreferences.likedBrands.join(", ") || "—"}`
+                : ""
+        }`;
 
         const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
 
@@ -82,6 +203,18 @@ ${catalogueText}`;
 
         const textBlock = response.content.find((b) => b.type === "text");
         const reply = textBlock && "text" in textBlock ? textBlock.text : "";
+
+        // Best-effort: update the user's stored preference summary from their
+        // latest message. Never blocks or fails the chat response.
+        if (uid) {
+            const latestUser = [...messages].reverse().find((m) => m.role === "user");
+            if (latestUser) {
+                const signals = extractPreferenceSignals(latestUser.content, perfumes);
+                if (signals.likedNotes.length || signals.dislikedNotes.length || signals.likedBrands.length) {
+                    await updatePreferences(uid, signals, existingPreferences);
+                }
+            }
+        }
 
         return { reply };
     }

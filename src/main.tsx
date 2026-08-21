@@ -1,10 +1,16 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./app/App.tsx";
+import { AuthProvider } from "./app/context/AuthContext";
+import { WishlistProvider } from "./app/context/WishlistContext";
 import "./styles/index.css";
 
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter>
-    <App />
-  </BrowserRouter>
+  <AuthProvider>
+    <WishlistProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </WishlistProvider>
+  </AuthProvider>
 );
