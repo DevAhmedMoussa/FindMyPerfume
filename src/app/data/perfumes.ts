@@ -107,6 +107,16 @@ export function getRecommendedPerfumes(
     .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0));
 }
 
+// ─── Text search (name / brand) ──────────────────────────────────────────
+// Case-insensitive, partial match against name OR brand.
+export function searchPerfumesByText(perfumes: Perfume[], searchTerm: string): Perfume[] {
+  const term = searchTerm.trim().toLowerCase();
+  if (!term) return [];
+  return perfumes.filter(
+    (p) => p.name.toLowerCase().includes(term) || p.brand.toLowerCase().includes(term)
+  );
+}
+
 // ─── Firestore fetch ────────────────────────────────────────────────────────
 export async function fetchPerfumes(): Promise<Perfume[]> {
   const snapshot = await getDocs(collection(db, "perfumes"));

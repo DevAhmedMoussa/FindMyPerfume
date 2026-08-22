@@ -1,9 +1,12 @@
-import { Menu, X } from "lucide-react";
+import { Menu, X, Search as SearchIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useWishlist } from "../context/WishlistContext";
 import { LoginModal } from "./auth/LoginModal";
+import { SearchModal } from "./search/SearchModal";
+import { fetchPerfumes } from "../data/perfumes";
+import type { Perfume } from "../data/perfumes";
 import type { User } from "firebase/auth";
 
 function getInitial(user: User): string {
@@ -15,6 +18,10 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchPerfumes, setSearchPerfumes] = useState<Perfume[]>([]);
+  const [searchPerfumesLoading, setSearchPerfumesLoading] = useState(false);
+  const searchPerfumesLoadedRef = useRef(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const atHome = location.pathname === "/";
@@ -25,6 +32,23 @@ export function Header() {
   const openAssistant = () => {
     window.dispatchEvent(new CustomEvent("open-chat-widget"));
     setMenuOpen(false);
+  };
+
+  // Perfume data is only needed once search is actually used, so fetch it
+  // lazily on first open rather than on every page load.
+  const openSearch = () => {
+    setMenuOpen(false);
+    setSearchOpen(true);
+    if (searchPerfumesLoadedRef.current) return;
+    searchPerfumesLoadedRef.current = true;
+    setSearchPerfumesLoading(true);
+    fetchPerfumes()
+      .then(setSearchPerfumes)
+      .catch((err) => {
+        console.error("Failed to load perfumes for search:", err);
+        searchPerfumesLoadedRef.current = false;
+      })
+      .finally(() => setSearchPerfumesLoading(false));
   };
 
   useEffect(() => {
@@ -89,9 +113,17 @@ export function Header() {
       <div className="flex items-center gap-4 sm:gap-[18px]">
         <button
           onClick={openAssistant}
-          className="cursor-pointer border-0 bg-red text-white px-5 py-[11px] text-[13.5px] transition-colors hover:bg-ink hover:text-[#ff5f6d]"
+          className="hidden sm:inline-flex cursor-pointer border-0 bg-red text-white px-5 py-[11px] text-[13.5px] transition-colors hover:bg-ink hover:text-[#ff5f6d]"
         >
           Perfume Assistant
+        </button>
+
+        <button
+          onClick={openSearch}
+          aria-label="Search perfumes"
+          className="cursor-pointer bg-transparent border-0 p-1.5 opacity-70 hover:opacity-100 hover:text-red transition-colors flex-shrink-0"
+        >
+          <SearchIcon className="w-5 h-5" />
         </button>
 
         {/* Account control — desktop/tablet only; mobile equivalent lives in the hamburger menu below */}
@@ -218,6 +250,12 @@ export function Header() {
       )}
 
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        perfumes={searchPerfumes}
+        loading={searchPerfumesLoading}
+      />
     </header>
   );
 }
