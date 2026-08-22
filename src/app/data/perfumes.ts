@@ -28,6 +28,17 @@ export interface Brand {
   brandUrl: string;
 }
 
+export type Strength = Perfume['strength'];
+
+// ─── Price parsing ──────────────────────────────────────────────────────────
+// Pulls the numeric value out of a price string regardless of formatting —
+// "450 EGP", "6,760 EGP", "21500 EGP", "1.5 EGP" all parse correctly. Falls
+// back to 0 for anything with no parseable number, rather than throwing.
+export function parsePriceValue(price: string): number {
+  const match = price.replace(/,/g, '').match(/[\d.]+/);
+  return match ? parseFloat(match[0]) : 0;
+}
+
 // ─── Unique brands across the whole catalogue ────────────────────────────────
 export function getUniqueBrands(perfumes: Perfume[]): Brand[] {
   const map = new Map<string, string>();
