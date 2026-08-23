@@ -50,14 +50,14 @@ function CompareToggle({ perfume }: { perfume: Perfume }) {
         onClick={handleClick}
         aria-label={active ? `Remove ${perfume.name} from comparison` : `Add ${perfume.name} to comparison`}
         aria-pressed={active}
-        title="Compare"
-        className={`w-7 h-7 flex items-center justify-center border transition-colors cursor-pointer ${
+        className={`flex items-center gap-1.5 cursor-pointer border px-3 py-1.5 text-[12px] transition-colors ${
           active
-            ? 'bg-ink border-ink text-cream'
-            : 'bg-white/85 border-ink/20 text-ink/60 hover:border-ink hover:text-ink'
+            ? 'bg-ink border-ink text-cream hover:bg-red hover:border-red'
+            : 'bg-white/90 border-ink/20 text-ink hover:border-ink'
         }`}
       >
-        {active ? <Check className="w-3.5 h-3.5" /> : <span className="w-2.5 h-2.5 border border-current" />}
+        {active && <Check className="w-3 h-3 flex-shrink-0" />}
+        {active ? 'Comparing' : 'Compare'}
       </button>
       {showMaxMessage && (
         <div className="absolute top-full right-0 mt-1.5 bg-ink text-cream text-[11px] leading-none px-2.5 py-2 whitespace-nowrap">

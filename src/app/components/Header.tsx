@@ -26,6 +26,7 @@ export function Header() {
   const location = useLocation();
   const atHome = location.pathname === "/";
   const atBrands = location.pathname.startsWith("/brands");
+  const atCompare = location.pathname === "/compare";
   const { user, signOutUser } = useAuth();
   const { wishlistIds } = useWishlist();
 
@@ -102,6 +103,14 @@ export function Header() {
             Brands
           </Link>
           {atBrands && (
+            <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
+          )}
+        </div>
+        <div className="relative">
+          <Link to="/compare" className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block">
+            Compare
+          </Link>
+          {atCompare && (
             <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
           )}
         </div>
@@ -200,6 +209,9 @@ export function Header() {
           </Link>
           <Link to="/brands" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
             Brands
+          </Link>
+          <Link to="/compare" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
+            Compare
           </Link>
           <button className="py-2 opacity-80 text-left bg-transparent border-0 cursor-pointer">
             About

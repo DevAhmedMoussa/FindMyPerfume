@@ -87,7 +87,10 @@ export default function App() {
           path="/wishlist"
           element={<WishlistPage allPerfumes={allPerfumes} loading={loading} error={error} />}
         />
-        <Route path="/compare" element={<ComparePage />} />
+        <Route
+          path="/compare"
+          element={<ComparePage allPerfumes={allPerfumes} loading={loading} error={error} />}
+        />
       </Routes>
       <CompareBar />
       <Suspense fallback={null}>
