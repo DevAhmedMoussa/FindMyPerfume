@@ -1,4 +1,15 @@
 @layer base {
+  html,
+  body {
+    /* Safety net: a single stray absolutely-positioned/transformed element
+       anywhere in the app can widen the document and force sideways scroll
+       on mobile, clipping content at the right edge. This blocks that class
+       of bug outright instead of relying on every component getting its
+       own overflow-hidden right. */
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
   body {
     margin: 0;
     background: #fbfaf9;

@@ -30,8 +30,10 @@ export function FeaturedCarousel({ perfumes }: FeaturedCarouselProps) {
         Now in the spotlight
       </div>
 
-      {/* Fanned card stack */}
-      <div className="relative h-[300px] sm:h-[340px]" style={{ perspective: 900 }}>
+      {/* Fanned card stack — overflow-hidden clips the peeking side cards so
+          their rotated/translated bounding box can't push past the page
+          edge and force horizontal scroll on narrow phones. */}
+      <div className="relative h-[300px] sm:h-[340px] overflow-hidden" style={{ perspective: 900 }}>
         {items.map((p, i) => {
           const len = items.length;
           const diff = ((i - index + len) % len);
