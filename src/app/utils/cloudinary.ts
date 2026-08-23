@@ -15,5 +15,9 @@ export function optimizeImage(url: string | undefined, width: number): string {
 
     const before = url.slice(0, idx + marker.length);
     const after = url.slice(idx + marker.length);
-    return `${before}f_auto,q_auto,w_${width}/${after}`;
+    // q_auto:best (rather than the default "good" preset) and dpr_auto (so
+    // retina screens get a correctly upscaled, still-sharp image instead of
+    // a soft one stretched by the browser) — noticeably crisper cards/photos
+    // for a small file-size cost.
+    return `${before}f_auto,q_auto:best,dpr_auto,w_${width}/${after}`;
 }

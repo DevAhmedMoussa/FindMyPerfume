@@ -4,6 +4,7 @@ import { fetchPerfumeById, fetchPerfumes, getAllNoteNames } from '../data/perfum
 import type { Perfume } from '../data/perfumes';
 import { Loader2 } from 'lucide-react';
 import { NoteChip } from '../components/NoteChip';
+import { Header } from '../components/Header';
 import { LoginModal } from '../components/auth/LoginModal';
 import { ReviewsSection } from '../components/reviews/ReviewsSection';
 import { useAuth } from '../context/AuthContext';
@@ -55,17 +56,23 @@ export default function PerfumeDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-cream">
-        <Loader2 className="w-8 h-8 animate-spin text-red" />
+      <div className="min-h-screen bg-cream text-ink font-sans">
+        <Header />
+        <div className="flex items-center justify-center py-24">
+          <Loader2 className="w-8 h-8 animate-spin text-red" />
+        </div>
       </div>
     );
   }
 
   if (error || !perfume) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-cream">
-        <p className="opacity-60">Perfume not found.</p>
-        <Link to="/" className="text-red">← Back to home</Link>
+      <div className="min-h-screen bg-cream text-ink font-sans">
+        <Header />
+        <div className="flex flex-col items-center justify-center gap-4 py-24">
+          <p className="opacity-60">Perfume not found.</p>
+          <Link to="/" className="text-red">← Back to home</Link>
+        </div>
       </div>
     );
   }
@@ -95,6 +102,7 @@ export default function PerfumeDetailPage() {
 
   return (
     <div className="min-h-screen bg-cream text-ink font-sans">
+      <Header />
       <main className="px-5 sm:px-[52px] pt-8 pb-24">
         <button
           onClick={() => navigate(-1)}

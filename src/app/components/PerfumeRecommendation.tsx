@@ -45,18 +45,18 @@ function CompareToggle({ perfume }: { perfume: Perfume }) {
   };
 
   return (
-    <div className="absolute top-3 right-3 z-10">
+    <div className="absolute top-2 right-2 z-10">
       <button
         onClick={handleClick}
         aria-label={active ? `Remove ${perfume.name} from comparison` : `Add ${perfume.name} to comparison`}
         aria-pressed={active}
-        className={`flex items-center gap-1.5 cursor-pointer border px-3 py-1.5 text-[12px] transition-colors ${
+        className={`flex items-center gap-1 cursor-pointer border px-2 py-1 text-[10.5px] transition-colors ${
           active
             ? 'bg-ink border-ink text-cream hover:bg-red hover:border-red'
             : 'bg-white/90 border-ink/20 text-ink hover:border-ink'
         }`}
       >
-        {active && <Check className="w-3 h-3 flex-shrink-0" />}
+        {active && <Check className="w-2.5 h-2.5 flex-shrink-0" />}
         {active ? 'Comparing' : 'Compare'}
       </button>
       {showMaxMessage && (
@@ -201,7 +201,7 @@ export function PerfumeRecommendation({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[30px]">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-8">
             {visiblePerfumes.map((perfume) => {
               const noteNames = getAllNoteNames(perfume);
               const matchedLine = noteNames.filter((n) =>
@@ -213,42 +213,44 @@ export function PerfumeRecommendation({
                 <Link
                   key={perfume.id}
                   to={`/perfume/${perfume.id}`}
-                  className="group relative cursor-pointer block transition-transform duration-300 hover:-translate-y-[7px]"
+                  className="group relative cursor-pointer block transition-transform duration-300 hover:-translate-y-1"
                 >
                   <CompareToggle perfume={perfume} />
                   <div className="relative bg-white aspect-[4/5] flex items-center justify-center overflow-hidden">
                     {perfume.imageUrl ? (
                       <img
-                        src={optimizeImage(perfume.imageUrl, 500)}
+                        src={optimizeImage(perfume.imageUrl, 420)}
                         alt={perfume.name}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-contain p-6"
+                        className="w-full h-full object-contain p-4"
                       />
                     ) : (
-                      <div className="w-20 h-[154px] bg-sand flex items-end justify-center pb-2 text-[10px] opacity-40">
+                      <div className="w-14 h-[108px] bg-sand flex items-end justify-center pb-2 text-[9px] opacity-40">
                         {perfume.name}
                       </div>
                     )}
                     {typeof perfume.matchScore === 'number' && perfume.matchScore > 0 && (
-                      <div className="absolute top-0 left-0 bg-red text-white px-[11px] py-1.5 text-[12.5px]">
+                      <div className="absolute top-0 left-0 bg-red text-white px-2 py-1 text-[10.5px]">
                         {perfume.matchScore}% match
                       </div>
                     )}
-                    <div className="absolute right-3 bottom-3">
+                    <div className="absolute right-2 bottom-2">
                       <StrengthBars strength={perfume.strength} />
                     </div>
                   </div>
-                  <div className="flex justify-between items-baseline gap-3 mt-3.5">
-                    <div>
-                      <div className="font-serif text-2xl leading-[1.1]">{perfume.name}</div>
-                      <div className="text-[13px] opacity-45 mt-1">
+                  <div className="flex justify-between items-baseline gap-2 mt-2.5">
+                    <div className="min-w-0">
+                      <div className="font-serif text-base leading-[1.2] truncate">{perfume.name}</div>
+                      <div className="text-[11px] opacity-45 mt-0.5 truncate">
                         {perfume.brand} · {perfume.strength}
                       </div>
                     </div>
-                    <div className="font-serif text-[19px] whitespace-nowrap">{perfume.price}</div>
+                    <div className="font-serif text-[13.5px] whitespace-nowrap flex-shrink-0">
+                      {perfume.price}
+                    </div>
                   </div>
-                  <div className="text-[13px] leading-[1.55] opacity-55 mt-2">{line}</div>
+                  <div className="text-[11.5px] leading-[1.4] opacity-55 mt-1 line-clamp-2">{line}</div>
                 </Link>
               );
             })}
