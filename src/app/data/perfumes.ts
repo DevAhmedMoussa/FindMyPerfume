@@ -129,41 +129,23 @@ export function searchPerfumesByText(perfumes: Perfume[], searchTerm: string): P
 }
 
 // ─── Firestore fetch ────────────────────────────────────────────────────────
-export async function fetchPerfumes(): Promise<Perfume[]> {
-  const snapshot = await getDocs(collection(db, "perfumes"));
-  return snapshot.docs.map((d) => {
-    const data = d.data();
-    return {
-      id: d.id,
-      name: data.name,
-      brand: data.brand,
-      brandUrl: data.brandUrl ?? "",   // ← add this
-      description: data.description,
-      notes: {
-        topNotes: data.notes?.topNotes ?? [],
-        middleNotes: data.notes?.middleNotes ?? [],
-        baseNotes: data.notes?.baseNotes ?? [],
-      },
-      price: data.price,
-      strength: data.strength,
-      imageUrl: data.imageUrl ?? "",
-    } as Perfume;
-  });
-}
+// In-memory, session-lifetime cache. The catalogue is small and only ever
+// changes via the admin SDK/console, but several independent parts of the
+// app (home page, the search modal, "similar perfumes" on the detail page)
+// each used to fire their own full-collection read for the same data. That's
+// harmless at low traffic but scales read volume — and Firestore cost —
+// linearly with every user regardless of how often the catalogue actually
+// changes. Sharing one cache here means the whole app reads it once per
+// session; a hard reload naturally clears it since that's a fresh session.
+let perfumesCache: Perfume[] | null = null;
+let perfumesCachePromise: Promise<Perfume[]> | null = null;
 
-
-// ─── Fetch a single perfume by its Firestore document ID ────────────────────
-export async function fetchPerfumeById(id: string): Promise<Perfume | null> {
-  const ref = doc(db, "perfumes", id);
-  const snapshot = await getDoc(ref);
-  if (!snapshot.exists()) return null;
-
-  const data = snapshot.data();
+function mapPerfumeDoc(id: string, data: any): Perfume {
   return {
-    id: snapshot.id,
+    id,
     name: data.name,
     brand: data.brand,
-    brandUrl: data.brandUrl ?? "",   // ← add this
+    brandUrl: data.brandUrl ?? "",
     description: data.description,
     notes: {
       topNotes: data.notes?.topNotes ?? [],
@@ -174,4 +156,41 @@ export async function fetchPerfumeById(id: string): Promise<Perfume | null> {
     strength: data.strength,
     imageUrl: data.imageUrl ?? "",
   } as Perfume;
+}
+
+export async function fetchPerfumes(): Promise<Perfume[]> {
+  if (perfumesCache) return perfumesCache;
+  if (perfumesCachePromise) return perfumesCachePromise;
+
+  perfumesCachePromise = getDocs(collection(db, "perfumes"))
+    .then((snapshot) => {
+      const perfumes = snapshot.docs.map((d) => mapPerfumeDoc(d.id, d.data()));
+      perfumesCache = perfumes;
+      return perfumes;
+    })
+    .finally(() => {
+      // Only the in-flight promise is cleared — on success perfumesCache is
+      // already set (and stays set); on failure this just allows a retry
+      // on the next call instead of caching the failure forever.
+      perfumesCachePromise = null;
+    });
+
+  return perfumesCachePromise;
+}
+
+// ─── Fetch a single perfume by its Firestore document ID ────────────────────
+export async function fetchPerfumeById(id: string): Promise<Perfume | null> {
+  // Skip the network round-trip entirely if the full catalogue is already
+  // cached (e.g. the user arrived here from a card on a page that already
+  // loaded it) and it happens to contain this perfume.
+  if (perfumesCache) {
+    const cached = perfumesCache.find((p) => p.id === id);
+    if (cached) return cached;
+  }
+
+  const ref = doc(db, "perfumes", id);
+  const snapshot = await getDoc(ref);
+  if (!snapshot.exists()) return null;
+
+  return mapPerfumeDoc(snapshot.id, snapshot.data());
 }
