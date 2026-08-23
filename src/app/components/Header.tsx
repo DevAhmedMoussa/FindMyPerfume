@@ -27,6 +27,7 @@ export function Header() {
   const atHome = location.pathname === "/";
   const atBrands = location.pathname.startsWith("/brands");
   const atCompare = location.pathname === "/compare";
+  const atGuide = location.pathname === "/new-to-perfumes";
   const { user, signOutUser } = useAuth();
   const { wishlistIds } = useWishlist();
 
@@ -114,9 +115,15 @@ export function Header() {
             <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
           )}
         </div>
-        <button className="opacity-75 hover:opacity-100 transition-opacity bg-transparent border-0 cursor-pointer p-0">
-          About
-        </button>
+        <div className="relative">
+          <Link
+            to="/new-to-perfumes"
+            className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block"
+          >
+            Guide
+          </Link>
+          {atGuide && <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />}
+        </div>
       </nav>
 
       <div className="flex items-center gap-4 sm:gap-[18px]">
@@ -213,9 +220,13 @@ export function Header() {
           <Link to="/compare" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
             Compare
           </Link>
-          <button className="py-2 opacity-80 text-left bg-transparent border-0 cursor-pointer">
-            About
-          </button>
+          <Link
+            to="/new-to-perfumes"
+            className="py-2 opacity-80"
+            onClick={() => setMenuOpen(false)}
+          >
+            New to Perfumes?
+          </Link>
 
           <div className="mt-2 pt-3 border-t border-ink/10">
             {user ? (

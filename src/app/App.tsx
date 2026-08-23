@@ -7,6 +7,7 @@ import BrandDetailPage from './pages/BrandDetailPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
 import WishlistPage from './pages/WishlistPage.tsx';
 import ComparePage from './pages/ComparePage.tsx';
+import NewToPerfumesPage from './pages/NewToPerfumesPage.tsx';
 import { CompareBar } from './components/CompareBar';
 import { CompareContext, MAX_COMPARE, type CompareContextValue } from './context/CompareContext';
 import { fetchPerfumes } from './data/perfumes';
@@ -91,6 +92,7 @@ export default function App() {
           path="/compare"
           element={<ComparePage allPerfumes={allPerfumes} loading={loading} error={error} />}
         />
+        <Route path="/new-to-perfumes" element={<NewToPerfumesPage />} />
       </Routes>
       <CompareBar />
       <Suspense fallback={null}>
