@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Droplet } from 'lucide-react';
+import { useMemo, useState, type MouseEvent } from 'react';
+import { Droplet, Check } from 'lucide-react';
 import { getAllNoteNames, parsePriceValue } from '../data/perfumes';
 import type { Perfume, Strength } from '../data/perfumes';
 import { Link } from 'react-router-dom';
 import { optimizeImage } from '../utils/cloudinary';
 import { SortFilterBar, type SortOption } from './SortFilterBar';
+import { useCompare } from '../context/CompareContext';
 
 const STRENGTH_STEPS: Record<string, number> = { Light: 1, Medium: 2, Strong: 3 };
 
@@ -22,6 +23,47 @@ function StrengthBars({ strength }: { strength: string }) {
           }}
         />
       ))}
+    </div>
+  );
+}
+
+// Small unobtrusive "add to compare" toggle overlaid on each card. Stops
+// propagation so it never triggers the card's own click-to-view-details Link.
+function CompareToggle({ perfume }: { perfume: Perfume }) {
+  const { isInCompare, toggleCompare } = useCompare();
+  const [showMaxMessage, setShowMaxMessage] = useState(false);
+  const active = isInCompare(perfume.id);
+
+  const handleClick = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const added = toggleCompare(perfume);
+    if (!added) {
+      setShowMaxMessage(true);
+      setTimeout(() => setShowMaxMessage(false), 2000);
+    }
+  };
+
+  return (
+    <div className="absolute top-3 right-3 z-10">
+      <button
+        onClick={handleClick}
+        aria-label={active ? `Remove ${perfume.name} from comparison` : `Add ${perfume.name} to comparison`}
+        aria-pressed={active}
+        title="Compare"
+        className={`w-7 h-7 flex items-center justify-center border transition-colors cursor-pointer ${
+          active
+            ? 'bg-ink border-ink text-cream'
+            : 'bg-white/85 border-ink/20 text-ink/60 hover:border-ink hover:text-ink'
+        }`}
+      >
+        {active ? <Check className="w-3.5 h-3.5" /> : <span className="w-2.5 h-2.5 border border-current" />}
+      </button>
+      {showMaxMessage && (
+        <div className="absolute top-full right-0 mt-1.5 bg-ink text-cream text-[11px] leading-none px-2.5 py-2 whitespace-nowrap">
+          Max 3 perfumes
+        </div>
+      )}
     </div>
   );
 }
@@ -171,8 +213,9 @@ export function PerfumeRecommendation({
                 <Link
                   key={perfume.id}
                   to={`/perfume/${perfume.id}`}
-                  className="group cursor-pointer block transition-transform duration-300 hover:-translate-y-[7px]"
+                  className="group relative cursor-pointer block transition-transform duration-300 hover:-translate-y-[7px]"
                 >
+                  <CompareToggle perfume={perfume} />
                   <div className="relative bg-white aspect-[4/5] flex items-center justify-center overflow-hidden">
                     {perfume.imageUrl ? (
                       <img

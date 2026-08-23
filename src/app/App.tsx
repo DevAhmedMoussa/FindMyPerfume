@@ -6,6 +6,9 @@ import BrandsPage from './pages/BrandsPage.tsx';
 import BrandDetailPage from './pages/BrandDetailPage.tsx';
 import ProfilePage from './pages/ProfilePage.tsx';
 import WishlistPage from './pages/WishlistPage.tsx';
+import ComparePage from './pages/ComparePage.tsx';
+import { CompareBar } from './components/CompareBar';
+import { CompareContext, MAX_COMPARE, type CompareContextValue } from './context/CompareContext';
 import { fetchPerfumes } from './data/perfumes';
 import type { Perfume } from './data/perfumes';
 import { lazy, Suspense } from 'react';
@@ -17,6 +20,7 @@ export default function App() {
   const [allPerfumes, setAllPerfumes] = useState<Perfume[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [compareList, setCompareList] = useState<Perfume[]>([]);
 
   useEffect(() => {
     fetchPerfumes()
@@ -25,8 +29,37 @@ export default function App() {
       .finally(() => setLoading(false));
   }, []);
 
+  const isInCompare = (id: string) => compareList.some((p) => p.id === id);
+
+  const removeFromCompare = (id: string) => {
+    setCompareList((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  // Returns false (without changing state) when the perfume isn't already
+  // selected and the list is already full, so callers can show a message.
+  const toggleCompare = (perfume: Perfume): boolean => {
+    if (isInCompare(perfume.id)) {
+      removeFromCompare(perfume.id);
+      return true;
+    }
+    if (compareList.length >= MAX_COMPARE) return false;
+    setCompareList((prev) => [...prev, perfume]);
+    return true;
+  };
+
+  const clearCompare = () => setCompareList([]);
+
+  const compareValue: CompareContextValue = {
+    compareList,
+    isInCompare,
+    toggleCompare,
+    removeFromCompare,
+    clearCompare,
+    isFull: compareList.length >= MAX_COMPARE,
+  };
+
   return (
-    <>
+    <CompareContext.Provider value={compareValue}>
       <Routes>
         <Route
           path="/"
@@ -54,11 +87,12 @@ export default function App() {
           path="/wishlist"
           element={<WishlistPage allPerfumes={allPerfumes} loading={loading} error={error} />}
         />
+        <Route path="/compare" element={<ComparePage />} />
       </Routes>
+      <CompareBar />
       <Suspense fallback={null}>
         <ChatWidget />
       </Suspense>
-    </>
+    </CompareContext.Provider>
   );
-
 }
