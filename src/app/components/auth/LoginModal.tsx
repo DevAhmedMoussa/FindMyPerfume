@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../context/AuthContext";
 import { AUTH_COPY, type Lang } from "./authCopy";
 import { isSilentAuthError, resolveAuthErrorMessage } from "./authErrors";
@@ -18,6 +19,11 @@ interface LoginModalProps {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Facebook login temporarily disabled — see AuthContext.tsx:signInWithFacebook
+// to re-enable. The auth method itself is untouched; flip this back to true
+// to restore the button below.
+const FACEBOOK_LOGIN_ENABLED = false;
 
 export function LoginModal({ open, onClose }: LoginModalProps) {
   const { signUpWithEmail, signInWithEmail, signInWithGoogle, signInWithFacebook, resetPassword } =
@@ -139,7 +145,15 @@ export function LoginModal({ open, onClose }: LoginModalProps) {
   const subtitle =
     mode === "signup" ? t.signUpSubtitle : mode === "reset" ? t.resetSubtitle : t.signInSubtitle;
 
-  return (
+  // Rendered via a portal straight into document.body rather than in place.
+  // Callers (Header, in particular) may mount this component underneath an
+  // ancestor with a `backdrop-filter`/`transform`/`filter` — any of those
+  // create a new containing block for `position: fixed` descendants, which
+  // silently confines this overlay to that ancestor's own box instead of the
+  // viewport (that was the actual cause of the modal appearing top-anchored
+  // with the email field rendered off-screen). Portaling to body sidesteps
+  // that regardless of where the component is invoked from.
+  return createPortal(
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/50 backdrop-blur-sm px-4"
       onMouseDown={(e) => {
@@ -297,15 +311,20 @@ export function LoginModal({ open, onClose }: LoginModalProps) {
                       <GoogleGlyph />
                       {oauthLoading === "google" ? t.pleaseWait : t.googleButton}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleOAuth("facebook")}
-                      disabled={busy}
-                      className="flex items-center justify-center gap-3 border-0 bg-[#1877F2] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#166FE5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <FacebookGlyph />
-                      {oauthLoading === "facebook" ? t.pleaseWait : t.facebookButton}
-                    </button>
+                    {/* Facebook login temporarily disabled — see
+                        AuthContext.tsx:signInWithFacebook to re-enable.
+                        Flip FACEBOOK_LOGIN_ENABLED above to restore this button. */}
+                    {FACEBOOK_LOGIN_ENABLED && (
+                      <button
+                        type="button"
+                        onClick={() => handleOAuth("facebook")}
+                        disabled={busy}
+                        className="flex items-center justify-center gap-3 border-0 bg-[#1877F2] py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#166FE5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <FacebookGlyph />
+                        {oauthLoading === "facebook" ? t.pleaseWait : t.facebookButton}
+                      </button>
+                    )}
                   </div>
                 </>
               )}
@@ -349,6 +368,7 @@ export function LoginModal({ open, onClose }: LoginModalProps) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
