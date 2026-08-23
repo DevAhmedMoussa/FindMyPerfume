@@ -6,8 +6,15 @@ import { Link } from 'react-router-dom';
 import { optimizeImage } from '../utils/cloudinary';
 import { SortFilterBar, type SortOption } from './SortFilterBar';
 import { useCompare } from '../context/CompareContext';
+import { useLanguage } from '../context/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 const STRENGTH_STEPS: Record<string, number> = { Light: 1, Medium: 2, Strong: 3 };
+const STRENGTH_LABEL_KEYS: Record<string, TranslationKey> = {
+  Light: 'strength_light',
+  Medium: 'strength_medium',
+  Strong: 'strength_strong',
+};
 
 function StrengthBars({ strength }: { strength: string }) {
   const step = STRENGTH_STEPS[strength] || 0;
@@ -30,6 +37,7 @@ function StrengthBars({ strength }: { strength: string }) {
 // Small unobtrusive "add to compare" toggle overlaid on each card. Stops
 // propagation so it never triggers the card's own click-to-view-details Link.
 function CompareToggle({ perfume }: { perfume: Perfume }) {
+  const { t } = useLanguage();
   const { isInCompare, toggleCompare } = useCompare();
   const [showMaxMessage, setShowMaxMessage] = useState(false);
   const active = isInCompare(perfume.id);
@@ -45,7 +53,7 @@ function CompareToggle({ perfume }: { perfume: Perfume }) {
   };
 
   return (
-    <div className="absolute top-2 right-2 z-10">
+    <div className="absolute top-2 end-2 z-10">
       <button
         onClick={handleClick}
         aria-label={active ? `Remove ${perfume.name} from comparison` : `Add ${perfume.name} to comparison`}
@@ -57,11 +65,11 @@ function CompareToggle({ perfume }: { perfume: Perfume }) {
         }`}
       >
         {active && <Check className="w-2.5 h-2.5 flex-shrink-0" />}
-        {active ? 'Comparing' : 'Compare'}
+        {active ? t('card_comparing') : t('card_compare')}
       </button>
       {showMaxMessage && (
-        <div className="absolute top-full right-0 mt-1.5 bg-ink text-cream text-[11px] leading-none px-2.5 py-2 whitespace-nowrap">
-          Max 3 perfumes
+        <div className="absolute top-full end-0 mt-1.5 bg-ink text-cream text-[11px] leading-none px-2.5 py-2 whitespace-nowrap">
+          {t('card_max_perfumes')}
         </div>
       )}
     </div>
@@ -78,11 +86,17 @@ interface PerfumeRecommendationProps {
 
 export function PerfumeRecommendation({
   perfumes,
-  title = 'Recommended for you',
-  emptyMessage = 'Select some notes to discover your perfect fragrance',
-  countLabel = (n) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+  title,
+  emptyMessage,
+  countLabel,
   selectedNotes = [],
 }: PerfumeRecommendationProps) {
+  const { t } = useLanguage();
+  const resolvedTitle = title ?? t('home_recommended');
+  const resolvedEmptyMessage = emptyMessage ?? t('perfumes_default_empty');
+  const resolvedCountLabel =
+    countLabel ??
+    ((n: number) => `${n} ${n === 1 ? t('perfumes_match_singular') : t('perfumes_match_plural')}`);
   const [sort, setSort] = useState<SortOption>('default');
   const [selectedStrengths, setSelectedStrengths] = useState<Set<Strength>>(new Set());
   const [priceMin, setPriceMin] = useState('');
@@ -159,7 +173,7 @@ export function PerfumeRecommendation({
     return (
       <div className="text-center py-16 opacity-45">
         <Droplet className="w-12 h-12 mx-auto mb-4 opacity-60" />
-        <p className="text-lg font-serif font-light">{emptyMessage}</p>
+        <p className="text-lg font-serif font-light">{resolvedEmptyMessage}</p>
       </div>
     );
   }
@@ -167,9 +181,9 @@ export function PerfumeRecommendation({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-6 pb-[22px] border-b border-ink/10">
-        <h2 className="font-serif font-light text-[33px] tracking-tight m-0">{title}</h2>
+        <h2 className="font-serif font-light text-[33px] tracking-tight m-0">{resolvedTitle}</h2>
         <span className="text-[13.5px] opacity-45 whitespace-nowrap">
-          {countLabel(visiblePerfumes.length)}
+          {resolvedCountLabel(visiblePerfumes.length)}
         </span>
       </div>
 
@@ -192,12 +206,12 @@ export function PerfumeRecommendation({
         {visiblePerfumes.length === 0 ? (
           <div className="text-center py-16 opacity-45">
             <Droplet className="w-12 h-12 mx-auto mb-4 opacity-60" />
-            <p className="text-lg font-serif font-light">No perfumes match these filters.</p>
+            <p className="text-lg font-serif font-light">{t('filters_no_match')}</p>
             <button
               onClick={clearFilters}
               className="mt-4 cursor-pointer bg-transparent border-0 text-[13.5px] text-red hover:text-red-dark transition-colors"
             >
-              Clear filters
+              {t('filters_clear')}
             </button>
           </div>
         ) : (
@@ -231,11 +245,11 @@ export function PerfumeRecommendation({
                       </div>
                     )}
                     {typeof perfume.matchScore === 'number' && perfume.matchScore > 0 && (
-                      <div className="absolute top-0 left-0 bg-red text-white px-2 py-1 text-[10.5px]">
-                        {perfume.matchScore}% match
+                      <div className="absolute top-0 start-0 bg-red text-white px-2 py-1 text-[10.5px]">
+                        {perfume.matchScore}{t('card_match_suffix')}
                       </div>
                     )}
-                    <div className="absolute right-2 bottom-2">
+                    <div className="absolute end-2 bottom-2">
                       <StrengthBars strength={perfume.strength} />
                     </div>
                   </div>
@@ -243,7 +257,7 @@ export function PerfumeRecommendation({
                     <div className="min-w-0">
                       <div className="font-serif text-base leading-[1.2] truncate">{perfume.name}</div>
                       <div className="text-[11px] opacity-45 mt-0.5 truncate">
-                        {perfume.brand} · {perfume.strength}
+                        {perfume.brand} · {t(STRENGTH_LABEL_KEYS[perfume.strength] ?? 'strength_medium')}
                       </div>
                     </div>
                     <div className="font-serif text-[13.5px] whitespace-nowrap flex-shrink-0">

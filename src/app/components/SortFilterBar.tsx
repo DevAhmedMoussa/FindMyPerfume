@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { SlidersHorizontal, ChevronDown } from 'lucide-react';
 import type { Strength } from '../data/perfumes';
+import { useLanguage } from '../context/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 export type SortOption =
   | 'default'
@@ -12,13 +14,19 @@ export type SortOption =
 
 const ALL_STRENGTHS: Strength[] = ['Light', 'Medium', 'Strong'];
 
-const SORT_LABELS: Record<SortOption, string> = {
-  default: 'Featured',
-  'price-asc': 'Price: Low to High',
-  'price-desc': 'Price: High to Low',
-  'strength-asc': 'Strength: Light to Strong',
-  'strength-desc': 'Strength: Strong to Light',
-  match: 'Match %',
+const STRENGTH_LABEL_KEYS: Record<Strength, TranslationKey> = {
+  Light: 'strength_light',
+  Medium: 'strength_medium',
+  Strong: 'strength_strong',
+};
+
+const SORT_LABEL_KEYS: Record<SortOption, TranslationKey> = {
+  default: 'sort_featured',
+  'price-asc': 'sort_price_asc',
+  'price-desc': 'sort_price_desc',
+  'strength-asc': 'sort_strength_asc',
+  'strength-desc': 'sort_strength_desc',
+  match: 'sort_match',
 };
 
 interface SortFilterBarProps {
@@ -50,6 +58,7 @@ export function SortFilterBar({
   hasActiveFilters,
   onClearFilters,
 }: SortFilterBarProps) {
+  const { t } = useLanguage();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const sortOptions: SortOption[] = (
@@ -63,7 +72,7 @@ export function SortFilterBar({
     <div className="mb-6">
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2.5 text-[13px]">
-          <span className="opacity-45 hidden sm:inline">Sort</span>
+          <span className="opacity-45 hidden sm:inline">{t('sort_label')}</span>
           <select
             value={sort}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
@@ -71,7 +80,7 @@ export function SortFilterBar({
           >
             {sortOptions.map((opt) => (
               <option key={opt} value={opt}>
-                {SORT_LABELS[opt]}
+                {t(SORT_LABEL_KEYS[opt])}
               </option>
             ))}
           </select>
@@ -82,7 +91,7 @@ export function SortFilterBar({
           className="flex items-center gap-2 cursor-pointer border border-ink/20 bg-white px-3 py-2 text-[13.5px] transition-colors hover:border-ink"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          Filters
+          {t('filters_label')}
           {activeFilterCount > 0 && (
             <span className="bg-red text-white text-[11px] leading-none rounded-full w-[18px] h-[18px] flex items-center justify-center">
               {activeFilterCount}
@@ -96,7 +105,7 @@ export function SortFilterBar({
             onClick={onClearFilters}
             className="cursor-pointer bg-transparent border-0 text-[13px] text-red hover:text-red-dark transition-colors"
           >
-            Clear filters
+            {t('filters_clear')}
           </button>
         )}
       </div>
@@ -107,7 +116,7 @@ export function SortFilterBar({
           style={{ animation: 'panelIn .2s cubic-bezier(.2,.7,.2,1) both' }}
         >
           <div>
-            <div className="text-[12px] opacity-45 mb-2.5">Strength</div>
+            <div className="text-[12px] opacity-45 mb-2.5">{t('filters_strength')}</div>
             <div className="flex flex-wrap gap-2">
               {ALL_STRENGTHS.map((s) => {
                 const on = selectedStrengths.has(s);
@@ -121,7 +130,7 @@ export function SortFilterBar({
                       color: on ? '#fbfaf9' : '#0e0e0e',
                     }}
                   >
-                    {s}
+                    {t(STRENGTH_LABEL_KEYS[s])}
                   </button>
                 );
               })}
@@ -130,7 +139,7 @@ export function SortFilterBar({
 
           <div>
             <div className="text-[12px] opacity-45 mb-2.5">
-              Price range (EGP){' '}
+              {t('filters_price_range')}{' '}
               {priceBounds.max > 0 && (
                 <span className="opacity-60">
                   — {priceBounds.min.toLocaleString()}–{priceBounds.max.toLocaleString()}

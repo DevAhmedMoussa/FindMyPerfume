@@ -5,6 +5,7 @@ import { getUniqueBrands } from '../data/perfumes';
 import type { Perfume } from '../data/perfumes';
 import { Loader2 } from 'lucide-react';
 import { optimizeImage } from '../utils/cloudinary';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BrandsPageProps {
   allPerfumes: Perfume[];
@@ -13,6 +14,7 @@ interface BrandsPageProps {
 }
 
 export default function BrandsPage({ allPerfumes, loading, error }: BrandsPageProps) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const brands = getUniqueBrands(allPerfumes);
   const q = query.trim().toLowerCase();
@@ -23,17 +25,17 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
       <Header />
       <main className="px-5 sm:px-[52px] pt-[50px] pb-24">
         <h1 className="font-serif font-light text-[44px] sm:text-[64px] lg:text-[84px] leading-none tracking-tight m-0 max-w-[18ch]">
-          The houses behind <span className="italic text-red">the bottles.</span>
+          {t('brands_title_a')} <span className="italic text-red">{t('brands_title_em')}</span>
         </h1>
         <p className="max-w-[52ch] text-[17px] leading-[1.7] opacity-60 mt-[26px]">
-          Every brand in the index, with the notes it returns to again and again.
+          {t('brands_subtitle')}
         </p>
 
         <div className="flex items-center gap-4 py-[13px] border-b-2 border-ink mt-[38px] max-w-[420px]">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="search brands…"
+            placeholder={t('brands_search_placeholder')}
             className="flex-1 border-0 bg-transparent outline-none text-base min-w-0"
           />
           <span className="text-[12.5px] opacity-40">{brands.length}</span>
@@ -42,12 +44,12 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
         {loading ? (
           <div className="flex justify-center py-16 opacity-50 gap-3">
             <Loader2 className="w-6 h-6 animate-spin" />
-            <span>Loading brands…</span>
+            <span>{t('brands_loading')}</span>
           </div>
         ) : error ? (
           <div className="text-center py-12 text-red">{error}</div>
         ) : shown.length === 0 ? (
-          <p className="text-center opacity-50 py-12">No brands found.</p>
+          <p className="text-center opacity-50 py-12">{t('brands_none_found')}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[2px] mt-[34px]">
             {shown.map((b) => (
@@ -70,7 +72,10 @@ export default function BrandsPage({ allPerfumes, loading, error }: BrandsPagePr
                 <div className="font-serif text-2xl leading-[1.12] mt-5">{b.brand}</div>
                 <div className="flex justify-between items-baseline mt-2.5 text-[12.5px] opacity-50">
                   <span>
-                    {allPerfumes.filter((p) => p.brand === b.brand).length} perfumes
+                    {allPerfumes.filter((p) => p.brand === b.brand).length}{' '}
+                    {allPerfumes.filter((p) => p.brand === b.brand).length === 1
+                      ? t('perfumes_singular')
+                      : t('perfumes_plural')}
                   </span>
                   <span className="text-red group-hover:text-red-dark transition-colors">⟶</span>
                 </div>

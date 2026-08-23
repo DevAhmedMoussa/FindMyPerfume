@@ -1,80 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Wind, Heart, Anchor, Clock, Radio, Footprints, ShoppingBag, Gem, Landmark } from 'lucide-react';
 import { Header } from '../components/Header';
-
-const PYRAMID_TIERS = [
-  {
-    label: 'Top notes',
-    time: 'First 15–30 minutes',
-    blurb: 'The opening burst — what you smell right after spraying.',
-    icon: Wind,
-    width: '42%',
-    bg: '#ce1126',
-    text: '#fff',
-  },
-  {
-    label: 'Heart notes',
-    time: 'Next few hours',
-    blurb: "The core character — emerges once the top fades, this is the scent's real personality.",
-    icon: Heart,
-    width: '70%',
-    bg: '#0e0e0e',
-    text: '#fbfaf9',
-  },
-  {
-    label: 'Base notes',
-    time: 'Lasts for hours',
-    blurb: 'The lasting foundation — deep, heavy notes that anchor everything above them.',
-    icon: Anchor,
-    width: '100%',
-    bg: '#e6e3df',
-    text: '#0e0e0e',
-  },
-];
-
-const TERMS = [
-  {
-    icon: Clock,
-    term: 'Longevity',
-    blurb: 'How long you can still smell it on your own skin.',
-  },
-  {
-    icon: Radio,
-    term: 'Projection',
-    blurb: 'How far it radiates outward from your body.',
-  },
-  {
-    icon: Footprints,
-    term: 'Sillage',
-    blurb: 'The trail it leaves behind as you walk past someone.',
-  },
-];
-
-const CONCENTRATIONS = [
-  { name: 'Eau de Cologne', pct: '2–5%', longevity: '~2 hrs', width: 22 },
-  { name: 'Eau de Toilette', pct: '5–15%', longevity: '3–5 hrs', width: 42 },
-  { name: 'Eau de Parfum', pct: '15–20%', longevity: '5–8 hrs', width: 62 },
-  { name: 'Parfum', pct: '20–30%', longevity: '8+ hrs', width: 82 },
-  { name: 'Extrait de Parfum', pct: '30–40%', longevity: '10+ hrs', width: 100 },
-];
-
-const CATEGORIES = [
-  {
-    icon: ShoppingBag,
-    title: 'Designer',
-    points: ['Mass-market fashion houses', 'Widely available & recognizable', 'Moderate price'],
-  },
-  {
-    icon: Gem,
-    title: 'Niche',
-    points: ['Small-batch, independent houses', 'Bold, unusual compositions', 'Higher price, built for exclusivity'],
-  },
-  {
-    icon: Landmark,
-    title: 'Egyptian & local',
-    points: ['Rooted in local ingredients & heritage', 'The brands featured on this site', 'Often better value'],
-  },
-];
+import { useLanguage } from '../context/LanguageContext';
 
 function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
@@ -89,6 +16,82 @@ function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) 
 }
 
 export default function NewToPerfumesPage() {
+  const { t } = useLanguage();
+
+  const PYRAMID_TIERS = [
+    {
+      label: t('guide_top_label'),
+      time: t('guide_top_time'),
+      blurb: t('guide_top_blurb'),
+      icon: Wind,
+      width: '42%',
+      bg: '#ce1126',
+      text: '#fff',
+    },
+    {
+      label: t('guide_heart_label'),
+      time: t('guide_heart_time'),
+      blurb: t('guide_heart_blurb'),
+      icon: Heart,
+      width: '70%',
+      bg: '#0e0e0e',
+      text: '#fbfaf9',
+    },
+    {
+      label: t('guide_base_label'),
+      time: t('guide_base_time'),
+      blurb: t('guide_base_blurb'),
+      icon: Anchor,
+      width: '100%',
+      bg: '#e6e3df',
+      text: '#0e0e0e',
+    },
+  ];
+
+  const TERMS = [
+    {
+      icon: Clock,
+      term: t('guide_longevity'),
+      blurb: t('guide_longevity_blurb'),
+    },
+    {
+      icon: Radio,
+      term: t('guide_projection'),
+      blurb: t('guide_projection_blurb'),
+    },
+    {
+      icon: Footprints,
+      term: t('guide_sillage'),
+      blurb: t('guide_sillage_blurb'),
+    },
+  ];
+
+  const CONCENTRATIONS = [
+    { name: t('guide_cologne'), pct: '2–5%', longevity: '~2 hrs', width: 22 },
+    { name: t('guide_edt'), pct: '5–15%', longevity: '3–5 hrs', width: 42 },
+    { name: t('guide_edp'), pct: '15–20%', longevity: '5–8 hrs', width: 62 },
+    { name: t('guide_parfum'), pct: '20–30%', longevity: '8+ hrs', width: 82 },
+    { name: t('guide_extrait'), pct: '30–40%', longevity: '10+ hrs', width: 100 },
+  ];
+
+  const CATEGORIES = [
+    {
+      icon: ShoppingBag,
+      title: t('guide_designer'),
+      points: [t('guide_designer_p1'), t('guide_designer_p2'), t('guide_designer_p3')],
+    },
+    {
+      icon: Gem,
+      title: t('guide_niche'),
+      points: [t('guide_niche_p1'), t('guide_niche_p2'), t('guide_niche_p3')],
+    },
+    {
+      icon: Landmark,
+      title: t('guide_local'),
+      points: [t('guide_local_p1'), t('guide_local_p2'), t('guide_local_p3')],
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-cream text-ink font-sans">
       <Header />
@@ -96,21 +99,20 @@ export default function NewToPerfumesPage() {
         {/* Hero */}
         <div className="flex items-center gap-2.5 text-[13px] opacity-45 mb-4">
           <span className="w-[5px] h-[5px] rounded-full bg-red" />
-          A two-minute primer
+          {t('guide_eyebrow')}
         </div>
         <h1 className="font-serif font-light text-[42px] sm:text-[64px] leading-[1.02] tracking-tight m-0 max-w-[16ch]">
-          New to <span className="italic text-red">perfumes?</span>
+          {t('guide_title_a')} <span className="italic text-red">{t('guide_title_em')}</span>
         </h1>
         <p className="max-w-[52ch] text-[16.5px] leading-[1.7] opacity-60 mt-5">
-          Just enough to browse with confidence — no fragrance degree required.
+          {t('guide_subtitle')}
         </p>
 
         {/* 1. Fragrance pyramid */}
         <section className="mt-16">
-          <SectionHeading eyebrow="01 · Structure" title="Top, heart & base notes" />
+          <SectionHeading eyebrow={t('guide_s1_eyebrow')} title={t('guide_s1_title')} />
           <p className="text-[15px] leading-[1.7] opacity-65 max-w-[56ch] mb-8">
-            Every fragrance unfolds in three stages, like a pyramid — narrow and fleeting at the
-            top, wide and lasting at the base.
+            {t('guide_s1_intro')}
           </p>
           <div className="flex flex-col items-center gap-[3px]">
             {PYRAMID_TIERS.map((tier) => (
@@ -134,7 +136,7 @@ export default function NewToPerfumesPage() {
 
         {/* 2. Longevity / Projection / Sillage */}
         <section className="mt-20">
-          <SectionHeading eyebrow="02 · Vocabulary" title="Longevity, projection & sillage" />
+          <SectionHeading eyebrow={t('guide_s2_eyebrow')} title={t('guide_s2_title')} />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {TERMS.map(({ icon: Icon, term, blurb }) => (
               <div key={term} className="bg-white p-6 border border-ink/10 text-center">
@@ -150,10 +152,9 @@ export default function NewToPerfumesPage() {
 
         {/* 3. Concentration ladder */}
         <section className="mt-20">
-          <SectionHeading eyebrow="03 · Strength" title="Concentration types" />
+          <SectionHeading eyebrow={t('guide_s3_eyebrow')} title={t('guide_s3_title')} />
           <p className="text-[15px] leading-[1.7] opacity-65 max-w-[56ch] mb-8">
-            More oil concentration means more intensity and longer wear — same idea, different
-            volume.
+            {t('guide_s3_intro')}
           </p>
           <div className="grid gap-4">
             {CONCENTRATIONS.map((c, i) => (
@@ -180,7 +181,7 @@ export default function NewToPerfumesPage() {
 
         {/* 4. Designer vs niche vs local */}
         <section className="mt-20">
-          <SectionHeading eyebrow="04 · Categories" title="Designer, niche & local" />
+          <SectionHeading eyebrow={t('guide_s4_eyebrow')} title={t('guide_s4_title')} />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {CATEGORIES.map(({ icon: Icon, title, points }) => (
               <div key={title} className="bg-white p-6 border border-ink/10">
@@ -201,12 +202,12 @@ export default function NewToPerfumesPage() {
 
         {/* CTA */}
         <div className="text-center mt-24 pt-16 border-t border-ink/10">
-          <p className="text-[13px] opacity-45 mb-5">Ready to find your scent?</p>
+          <p className="text-[13px] opacity-45 mb-5">{t('guide_cta_prompt')}</p>
           <Link
             to="/"
             className="inline-block cursor-pointer border-0 bg-red text-white px-8 py-4 text-[14px] transition-colors hover:bg-ink"
           >
-            Start exploring ⟶
+            {t('guide_cta_button')}
           </Link>
         </div>
       </main>

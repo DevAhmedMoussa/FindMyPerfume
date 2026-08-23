@@ -4,6 +4,7 @@ import { Header } from '../components/Header';
 import { NoteSelector } from '../components/NoteSelector';
 import { PerfumeRecommendation } from '../components/PerfumeRecommendation';
 import { FeaturedCarousel } from '../components/FeaturedCarousel';
+import { useLanguage } from '../context/LanguageContext';
 import {
   getRecommendedPerfumes,
   getAllUniqueNoteNames,
@@ -29,6 +30,7 @@ export default function HomePage({
   selectedNotes,
   setSelectedNotes,
 }: HomePageProps) {
+  const { t } = useLanguage();
   const [noteQuery, setNoteQuery] = useState('');
   const recommendedPerfumes = getRecommendedPerfumes(allPerfumes, selectedNotes);
   const availableNotes = getAllUniqueNoteNames(allPerfumes);
@@ -44,11 +46,11 @@ export default function HomePage({
       {loading ? (
         <div className="flex justify-center items-center py-24 opacity-50 gap-3">
           <Loader2 className="w-6 h-6 animate-spin" />
-          <span>Loading perfumes…</span>
+          <span>{t('home_loading')}</span>
         </div>
       ) : error ? (
         <div className="max-w-2xl mx-auto text-center py-16 text-red">
-          <p className="font-medium mb-1">Could not load perfumes</p>
+          <p className="font-medium mb-1">{t('home_load_error_title')}</p>
           <p className="text-sm opacity-70">{error}</p>
         </div>
       ) : (
@@ -57,30 +59,29 @@ export default function HomePage({
           <section className="grid md:grid-cols-[1.1fr_.9fr] gap-10 md:gap-[60px] items-center px-5 sm:px-[52px] pt-12 pb-14 sm:pt-[74px] sm:pb-[76px]">
             <div>
               <h1 className="fade-up font-serif font-light text-[50px] sm:text-[76px] lg:text-[102px] leading-[.96] tracking-tight m-0 max-w-[16ch]">
-                Find it by what it actually <span className="italic text-red">smells of.</span>
+                {t('home_hero_title_a')} <span className="italic text-red">{t('home_hero_title_em')}</span>
               </h1>
               <p className="fade-up max-w-[44ch] text-[17.5px] leading-[1.7] opacity-60 mt-[30px]">
-                Every fragrance in the index is broken down into its real top, heart and base
-                notes. Pick the notes you love and the catalogue reorders itself around them.
+                {t('home_hero_subtitle')}
               </p>
               <div className="fade-up flex gap-8 sm:gap-9 mt-8 text-[13.5px] opacity-45 flex-wrap">
                 <span>
                   <span className="font-serif text-[25px] text-ink opacity-100">
                     {allPerfumes.length}
                   </span>{' '}
-                  perfumes
+                  {t('home_stat_perfumes')}
                 </span>
                 <span>
                   <span className="font-serif text-[25px] text-ink opacity-100">
                     {brands.length}
                   </span>{' '}
-                  local brands
+                  {t('home_stat_brands')}
                 </span>
                 <span>
                   <span className="font-serif text-[25px] text-ink opacity-100">
                     {availableNotes.length}
                   </span>{' '}
-                  notes
+                  {t('home_stat_notes')}
                 </span>
               </div>
             </div>
@@ -92,10 +93,10 @@ export default function HomePage({
           <section className="px-5 sm:px-[52px]">
             <div className="flex items-baseline justify-between gap-6 pb-5 border-b border-ink/10">
               <h2 className="font-serif font-light text-[33px] tracking-tight m-0">
-                Choose your notes
+                {t('home_choose_notes')}
               </h2>
               <span className="text-[13.5px] opacity-45 hidden sm:inline">
-                Match score updates as you pick
+                {t('home_choose_notes_hint')}
               </span>
             </div>
             <div className="pt-[30px]">
@@ -115,7 +116,7 @@ export default function HomePage({
             <section className="px-5 sm:px-[52px] pt-[76px]">
               <PerfumeRecommendation
                 perfumes={recommendedPerfumes}
-                title="Recommended for you"
+                title={t('home_recommended')}
                 selectedNotes={selectedNotes}
               />
             </section>
@@ -126,17 +127,17 @@ export default function HomePage({
             <section className="px-5 sm:px-[52px] pt-20">
               <div className="flex items-baseline justify-between gap-6 pb-[22px] border-b border-ink/10">
                 <h2 className="font-serif font-light text-[33px] tracking-tight m-0">
-                  Local brands
+                  {t('home_local_brands')}
                 </h2>
                 <Link to="/brands" className="text-[13.5px] text-red hover:text-red-dark">
-                  All brands
+                  {t('home_all_brands')}
                 </Link>
               </div>
               {brands.slice(0, 4).map((b, i) => (
                 <Link
                   key={b.brand}
                   to={`/brands/${encodeURIComponent(b.brand)}`}
-                  className="grid grid-cols-[40px_54px_1fr_auto_auto] sm:grid-cols-[54px_64px_1fr_auto_auto] gap-4 sm:gap-7 items-center py-[22px] border-b border-ink/10 cursor-pointer transition-[padding] hover:pl-3"
+                  className="grid grid-cols-[40px_54px_1fr_auto_auto] sm:grid-cols-[54px_64px_1fr_auto_auto] gap-4 sm:gap-7 items-center py-[22px] border-b border-ink/10 cursor-pointer transition-[padding] hover:ps-3"
                 >
                   <span className="font-serif text-[21px] opacity-30">
                     {String(i + 1).padStart(2, '0')}
@@ -154,7 +155,7 @@ export default function HomePage({
                     {b.brand}
                   </div>
                   <span className="text-[13px] opacity-45 whitespace-nowrap hidden sm:inline">
-                    {allPerfumes.filter((p) => p.brand === b.brand).length} perfumes
+                    {allPerfumes.filter((p) => p.brand === b.brand).length} {t('home_perfumes_count')}
                   </span>
                   <span className="text-red text-base">⟶</span>
                 </Link>
@@ -174,23 +175,22 @@ export default function HomePage({
             <div className="relative max-w-[1180px]">
               <div className="flex items-center gap-2.5 text-[13px] opacity-60">
                 <span className="w-[5px] h-[5px] rounded-full bg-red" style={{ animation: 'pulseDot 2.6s infinite' }} />
-                Perfume Assistant · online
+                {t('home_assistant_online')}
               </div>
               <h2 className="font-serif font-light text-[38px] sm:text-[56px] lg:text-[72px] leading-[1.02] tracking-tight mt-4 max-w-[24ch]">
-                Say it in a sentence and <span className="italic text-[#ff5f6d]">it reads the catalogue for you.</span>
+                {t('home_assistant_title_a')} <span className="italic text-[#ff5f6d]">{t('home_assistant_title_em')}</span>
               </h2>
               <div className="flex items-end justify-between gap-10 mt-7 flex-wrap">
                 <p className="max-w-[48ch] text-[16.5px] leading-[1.72] opacity-70 m-0">
-                  Likes, dislikes, budget, occasion, the weather — in English or Arabic. It only
-                  ever recommends perfumes that exist in this catalogue.
+                  {t('home_assistant_dek')}
                 </p>
-                <span className="text-[14.5px] text-[#ff5f6d]">Start a conversation ⟶</span>
+                <span className="text-[14.5px] text-[#ff5f6d]">{t('home_assistant_cta')}</span>
               </div>
             </div>
           </section>
 
           <footer className="px-5 sm:px-[52px] py-10 flex justify-between items-baseline text-[13px] opacity-40">
-            <span>An index of Egyptian perfumery</span>
+            <span>{t('home_footer_tagline')}</span>
             <span className="font-arabic">عطور مصرية</span>
           </footer>
         </main>

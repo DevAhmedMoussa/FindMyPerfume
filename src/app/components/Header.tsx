@@ -1,8 +1,9 @@
-import { Menu, X, Search as SearchIcon } from "lucide-react";
+import { Menu, X, Search as SearchIcon, Globe } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useWishlist } from "../context/WishlistContext";
+import { useLanguage } from "../context/LanguageContext";
 import { LoginModal } from "./auth/LoginModal";
 import { SearchModal } from "./search/SearchModal";
 import { fetchPerfumes } from "../data/perfumes";
@@ -30,6 +31,7 @@ export function Header() {
   const atGuide = location.pathname === "/new-to-perfumes";
   const { user, signOutUser } = useAuth();
   const { wishlistIds } = useWishlist();
+  const { t, language, toggleLanguage } = useLanguage();
 
   const openAssistant = () => {
     window.dispatchEvent(new CustomEvent("open-chat-widget"));
@@ -86,14 +88,14 @@ export function Header() {
         </span>
         <span className="hidden sm:inline-block w-[5px] h-[5px] rounded-full bg-red flex-shrink-0" />
         <span className="hidden sm:inline font-serif font-light text-xl leading-none opacity-50 whitespace-nowrap">
-          Egyptian Perfumes
+          {t("logo_tagline")}
         </span>
       </Link>
 
       <nav className="hidden sm:flex gap-8 items-center text-[14.5px]">
         <div className="relative">
           <Link to="/" className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block">
-            Home
+            {t("nav_home")}
           </Link>
           {atHome && (
             <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
@@ -101,7 +103,7 @@ export function Header() {
         </div>
         <div className="relative">
           <Link to="/brands" className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block">
-            Brands
+            {t("nav_brands")}
           </Link>
           {atBrands && (
             <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
@@ -109,7 +111,7 @@ export function Header() {
         </div>
         <div className="relative">
           <Link to="/compare" className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block">
-            Compare
+            {t("nav_compare")}
           </Link>
           {atCompare && (
             <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />
@@ -120,7 +122,7 @@ export function Header() {
             to="/new-to-perfumes"
             className="opacity-75 hover:opacity-100 transition-opacity py-0.5 block"
           >
-            Guide
+            {t("nav_guide")}
           </Link>
           {atGuide && <div className="absolute inset-x-0 -bottom-[5px] h-[2px] bg-red" />}
         </div>
@@ -131,12 +133,22 @@ export function Header() {
           onClick={openAssistant}
           className="hidden sm:inline-flex cursor-pointer border-0 bg-red text-white px-5 py-[11px] text-[13.5px] transition-colors hover:bg-ink hover:text-[#ff5f6d]"
         >
-          Perfume Assistant
+          {t("nav_assistant")}
+        </button>
+
+        <button
+          onClick={toggleLanguage}
+          aria-label={t("lang_toggle_label")}
+          title={t("lang_toggle_label")}
+          className="flex items-center gap-1.5 cursor-pointer bg-transparent border-0 p-1.5 opacity-70 hover:opacity-100 hover:text-red transition-colors flex-shrink-0 text-[12.5px] font-medium"
+        >
+          <Globe className="w-[18px] h-[18px]" />
+          <span className="hidden sm:inline">{language === "en" ? "AR" : "EN"}</span>
         </button>
 
         <button
           onClick={openSearch}
-          aria-label="Search perfumes"
+          aria-label={t("nav_search_label")}
           className="cursor-pointer bg-transparent border-0 p-1.5 opacity-70 hover:opacity-100 hover:text-red transition-colors flex-shrink-0"
         >
           <SearchIcon className="w-5 h-5" />
@@ -148,7 +160,7 @@ export function Header() {
             <>
               <button
                 onClick={() => setAccountMenuOpen((v) => !v)}
-                aria-label="Account menu"
+                aria-label={t("nav_account_label")}
                 className="cursor-pointer border-0 w-9 h-9 rounded-full bg-ink text-cream font-serif text-[15px] flex items-center justify-center overflow-hidden flex-shrink-0"
               >
                 {user.photoURL ? (
@@ -159,11 +171,11 @@ export function Header() {
               </button>
               {accountMenuOpen && (
                 <div
-                  className="absolute right-0 top-[calc(100%+12px)] w-56 bg-cream border border-ink/10 shadow-[0_20px_50px_-20px_rgba(14,14,14,.4)] py-1.5"
+                  className="absolute end-0 top-[calc(100%+12px)] w-56 bg-cream border border-ink/10 shadow-[0_20px_50px_-20px_rgba(14,14,14,.4)] py-1.5"
                   style={{ animation: "panelIn .22s cubic-bezier(.2,.7,.2,1) both" }}
                 >
                   <div className="px-4 py-2.5 border-b border-ink/10">
-                    <div className="text-[13.5px] truncate">{user.displayName || "Signed in"}</div>
+                    <div className="text-[13.5px] truncate">{user.displayName || t("nav_signed_in")}</div>
                     <div className="text-[11.5px] opacity-45 truncate">{user.email}</div>
                   </div>
                   <Link
@@ -171,21 +183,21 @@ export function Header() {
                     onClick={() => setAccountMenuOpen(false)}
                     className="block px-4 py-2.5 text-[13px] hover:bg-ink hover:text-cream transition-colors"
                   >
-                    Profile
+                    {t("nav_profile")}
                   </Link>
                   <Link
                     to="/wishlist"
                     onClick={() => setAccountMenuOpen(false)}
                     className="flex items-center justify-between px-4 py-2.5 text-[13px] hover:bg-ink hover:text-cream transition-colors"
                   >
-                    Wishlist
+                    {t("nav_wishlist")}
                     <span className="opacity-50">{wishlistIds.size}</span>
                   </Link>
                   <button
                     onClick={handleSignOut}
-                    className="cursor-pointer bg-transparent border-0 w-full text-left px-4 py-2.5 text-[13px] text-red hover:bg-ink hover:text-cream transition-colors"
+                    className="cursor-pointer bg-transparent border-0 w-full text-start px-4 py-2.5 text-[13px] text-red hover:bg-ink hover:text-cream transition-colors"
                   >
-                    Sign out
+                    {t("nav_sign_out")}
                   </button>
                 </div>
               )}
@@ -195,15 +207,15 @@ export function Header() {
               onClick={() => setLoginOpen(true)}
               className="cursor-pointer border border-ink/20 bg-transparent px-5 py-[10px] text-[13.5px] transition-colors hover:border-red hover:text-red"
             >
-              Sign in
+              {t("nav_sign_in")}
             </button>
           )}
         </div>
 
         <button
-          className="sm:hidden p-2 -mr-2"
+          className="sm:hidden p-2 -ms-2"
           onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label={t("nav_toggle_menu")}
         >
           {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -212,27 +224,34 @@ export function Header() {
       {menuOpen && (
         <nav className="sm:hidden absolute top-full left-0 right-0 bg-cream border-b border-ink/10 flex flex-col gap-1 px-5 py-4 text-[15px]">
           <Link to="/" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
-            Home
+            {t("nav_home")}
           </Link>
           <Link to="/brands" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
-            Brands
+            {t("nav_brands")}
           </Link>
           <Link to="/compare" className="py-2 opacity-80" onClick={() => setMenuOpen(false)}>
-            Compare
+            {t("nav_compare")}
           </Link>
           <Link
             to="/new-to-perfumes"
             className="py-2 opacity-80"
             onClick={() => setMenuOpen(false)}
           >
-            New to Perfumes?
+            {t("nav_guide_full")}
           </Link>
+          <button
+            onClick={toggleLanguage}
+            className="flex items-center gap-2 py-2 opacity-80 bg-transparent border-0 cursor-pointer text-start"
+          >
+            <Globe className="w-4 h-4" />
+            {t("lang_toggle_label")}
+          </button>
 
           <div className="mt-2 pt-3 border-t border-ink/10">
             {user ? (
               <>
                 <div className="pb-2">
-                  <div className="text-[14px]">{user.displayName || "Signed in"}</div>
+                  <div className="text-[14px]">{user.displayName || t("nav_signed_in")}</div>
                   <div className="text-[12px] opacity-45 truncate">{user.email}</div>
                 </div>
                 <Link
@@ -240,21 +259,21 @@ export function Header() {
                   onClick={() => setMenuOpen(false)}
                   className="block py-2 text-[14px] opacity-80"
                 >
-                  Profile
+                  {t("nav_profile")}
                 </Link>
                 <Link
                   to="/wishlist"
                   onClick={() => setMenuOpen(false)}
                   className="py-2 text-[14px] opacity-80 flex items-center justify-between"
                 >
-                  Wishlist
+                  {t("nav_wishlist")}
                   <span className="opacity-50">{wishlistIds.size}</span>
                 </Link>
                 <button
                   onClick={handleSignOut}
-                  className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-left w-full"
+                  className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-start w-full"
                 >
-                  Sign out
+                  {t("nav_sign_out")}
                 </button>
               </>
             ) : (
@@ -263,9 +282,9 @@ export function Header() {
                   setMenuOpen(false);
                   setLoginOpen(true);
                 }}
-                className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-left w-full"
+                className="cursor-pointer bg-transparent border-0 p-0 py-2 text-[14px] text-red text-start w-full"
               >
-                Sign in
+                {t("nav_sign_in")}
               </button>
             )}
           </div>

@@ -18,6 +18,18 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Newsreader/Karla have no Arabic glyphs, so once the page switches to
+     RTL, redirect the font-serif/font-sans theme tokens to an Arabic-native
+     face. Every existing font-serif/font-sans utility across the app picks
+     this up automatically — no component needs to know the language. */
+  html[dir='rtl'] {
+    --font-serif: 'Noto Kufi Arabic', 'Reem Kufi', sans-serif;
+    --font-sans: 'Noto Kufi Arabic', 'Reem Kufi', sans-serif;
+  }
+  html[dir='rtl'] body {
+    font-family: 'Noto Kufi Arabic', 'Reem Kufi', sans-serif;
+  }
+
   a {
     color: #ce1126;
     text-decoration: none;

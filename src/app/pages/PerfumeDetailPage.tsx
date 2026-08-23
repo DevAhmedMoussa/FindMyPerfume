@@ -10,8 +10,15 @@ import { ReviewsSection } from '../components/reviews/ReviewsSection';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { optimizeImage } from '../utils/cloudinary';
+import { useLanguage } from '../context/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 const STRENGTH_STEPS: Record<string, number> = { Light: 1, Medium: 2, Strong: 3 };
+const STRENGTH_LABEL_KEYS: Record<string, TranslationKey> = {
+  Light: 'strength_light',
+  Medium: 'strength_medium',
+  Strong: 'strength_strong',
+};
 
 function StrengthBars({ strength }: { strength: string }) {
   const step = STRENGTH_STEPS[strength] || 0;
@@ -32,6 +39,7 @@ function StrengthBars({ strength }: { strength: string }) {
 }
 
 export default function PerfumeDetailPage() {
+  const { t } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -70,17 +78,17 @@ export default function PerfumeDetailPage() {
       <div className="min-h-screen bg-cream text-ink font-sans">
         <Header />
         <div className="flex flex-col items-center justify-center gap-4 py-24">
-          <p className="opacity-60">Perfume not found.</p>
-          <Link to="/" className="text-red">← Back to home</Link>
+          <p className="opacity-60">{t('detail_not_found')}</p>
+          <Link to="/" className="text-red">{t('detail_back_home')}</Link>
         </div>
       </div>
     );
   }
 
   const tiers = [
-    { label: 'Top notes', notes: perfume.notes.topNotes },
-    { label: 'Heart notes', notes: perfume.notes.middleNotes },
-    { label: 'Base notes', notes: perfume.notes.baseNotes },
+    { label: t('detail_top_notes'), notes: perfume.notes.topNotes },
+    { label: t('detail_heart_notes'), notes: perfume.notes.middleNotes },
+    { label: t('detail_base_notes'), notes: perfume.notes.baseNotes },
   ];
 
   const saved = isSaved(perfume.id);
@@ -108,7 +116,7 @@ export default function PerfumeDetailPage() {
           onClick={() => navigate(-1)}
           className="cursor-pointer bg-transparent border-0 p-0 text-[13.5px] opacity-45 hover:opacity-100 hover:text-red transition-colors"
         >
-          ⟵ Back to notes
+          {t('detail_back')}
         </button>
 
         <div className="grid md:grid-cols-[.95fr_1.05fr] gap-10 md:gap-[60px] pt-6 items-start">
@@ -133,7 +141,7 @@ export default function PerfumeDetailPage() {
                   : 'border border-ink/20 bg-transparent hover:border-red hover:text-red'
               }`}
             >
-              {savingWishlist ? 'Saving…' : saved ? 'Saved ✓' : 'Save'}
+              {savingWishlist ? t('detail_saving') : saved ? t('detail_saved') : t('detail_save')}
             </button>
           </div>
 
@@ -148,15 +156,17 @@ export default function PerfumeDetailPage() {
               <span className="font-serif text-[31px]">{perfume.price}</span>
               <div className="flex items-center gap-2.5">
                 <StrengthBars strength={perfume.strength} />
-                <span className="text-[13.5px] opacity-50">Strength · {perfume.strength}</span>
+                <span className="text-[13.5px] opacity-50">
+                  {t('detail_strength_label')} · {t(STRENGTH_LABEL_KEYS[perfume.strength] ?? 'strength_medium')}
+                </span>
               </div>
               {reviewSummary && reviewSummary.count > 0 && (
                 <button
                   onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}
                   className="cursor-pointer bg-transparent border-0 p-0 text-[13.5px] text-red hover:text-red-dark transition-colors"
                 >
-                  {reviewSummary.average.toFixed(1)} ★ · {reviewSummary.count} review
-                  {reviewSummary.count === 1 ? '' : 's'}
+                  {reviewSummary.average.toFixed(1)} ★ · {reviewSummary.count}{' '}
+                  {reviewSummary.count === 1 ? t('detail_review_suffix_one') : t('detail_review_suffix_many')}
                 </button>
               )}
             </div>
@@ -165,7 +175,7 @@ export default function PerfumeDetailPage() {
             </p>
 
             <div className="mt-12">
-              <div className="text-[13px] opacity-40 pb-4 border-b border-ink/10">Notes</div>
+              <div className="text-[13px] opacity-40 pb-4 border-b border-ink/10">{t('detail_notes_heading')}</div>
               <div className="grid gap-8 pt-[26px]">
                 {tiers.map(
                   (tier) =>
@@ -174,7 +184,7 @@ export default function PerfumeDetailPage() {
                         <div>
                           <div className="font-serif text-[22px] leading-[1.1]">{tier.label}</div>
                           <div className="text-[12.5px] opacity-40 mt-[3px]">
-                            {tier.notes.length} notes
+                            {tier.notes.length} {t('detail_notes_count')}
                           </div>
                         </div>
                         <div className="flex flex-wrap gap-5">
@@ -200,6 +210,7 @@ export default function PerfumeDetailPage() {
 }
 
 function SimilarPerfumes({ current }: { current: Perfume }) {
+  const { t } = useLanguage();
   const [all, setAll] = useState<Perfume[]>([]);
 
   useEffect(() => {
@@ -221,14 +232,14 @@ function SimilarPerfumes({ current }: { current: Perfume }) {
   return (
     <div className="mt-14">
       <div className="flex items-baseline justify-between pb-5 border-b border-ink/10">
-        <h3 className="font-serif font-light text-[30px] tracking-tight m-0">Similar perfumes</h3>
-        <span className="text-[13px] opacity-40 hidden sm:inline">Ranked by shared notes</span>
+        <h3 className="font-serif font-light text-[30px] tracking-tight m-0">{t('detail_similar')}</h3>
+        <span className="text-[13px] opacity-40 hidden sm:inline">{t('detail_similar_hint')}</span>
       </div>
       {similar.map(({ p, shared }) => (
         <Link
           key={p.id}
           to={`/perfume/${p.id}`}
-          className="grid grid-cols-[56px_1fr_auto] sm:grid-cols-[56px_1fr_auto_auto] gap-4 sm:gap-6 items-center py-[18px] border-b border-ink/10 cursor-pointer transition-[padding] hover:pl-3"
+          className="grid grid-cols-[56px_1fr_auto] sm:grid-cols-[56px_1fr_auto_auto] gap-4 sm:gap-6 items-center py-[18px] border-b border-ink/10 cursor-pointer transition-[padding] hover:ps-3"
         >
           <div className="h-14 bg-white flex items-center justify-center">
             {p.imageUrl ? (
@@ -244,7 +255,7 @@ function SimilarPerfumes({ current }: { current: Perfume }) {
             </div>
           </div>
           <span className="text-[13px] opacity-55 max-w-[30ch] hidden sm:inline truncate">
-            {shared.join(' · ') || 'similar strength'}
+            {shared.join(' · ') || t('detail_similar_strength')}
           </span>
           <span className="font-serif text-[21px] text-red">
             {Math.round((shared.length / Math.max(currentNotes.length, 1)) * 100)}%

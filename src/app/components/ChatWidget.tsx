@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface Message {
     role: 'user' | 'assistant';
@@ -20,6 +21,7 @@ export default function ChatWidget() {
     const [loading, setLoading] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
     const { user } = useAuth();
+    const { t } = useLanguage();
 
     const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
     const rtl = lastUserMessage ? isArabic(lastUserMessage.content) : isArabic(input);
@@ -72,7 +74,7 @@ export default function ChatWidget() {
         }
     };
 
-    const suggestions = ['Something light for summer', 'No vanilla at all', 'Under 1,000 EGP'];
+    const suggestions = [t('chat_suggestion_1'), t('chat_suggestion_2'), t('chat_suggestion_3')];
 
     return (
         <div className="fixed bottom-5 right-5 z-[60] flex flex-col items-end gap-3.5">
@@ -83,21 +85,21 @@ export default function ChatWidget() {
                 >
                     <div className="flex items-center justify-between px-5 py-[18px] border-b border-cream/10">
                         <div>
-                            <div className="font-serif text-xl leading-[1.1]">Perfume Assistant</div>
-                            <div className="text-[11.5px] opacity-45 mt-0.5">Tell me what you like</div>
+                            <div className="font-serif text-xl leading-[1.1]">{t('chat_title')}</div>
+                            <div className="text-[11.5px] opacity-45 mt-0.5">{t('chat_subtitle')}</div>
                         </div>
                         <button
                             onClick={() => setIsOpen(false)}
                             className="cursor-pointer bg-transparent border-0 text-[#ff5f6d] text-[12.5px]"
                         >
-                            close
+                            {t('chat_close')}
                         </button>
                     </div>
 
                     <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-[18px] grid gap-[18px] content-start">
                         {messages.length === 0 && (
                             <p className="font-serif italic font-light text-lg leading-[1.44] opacity-75">
-                                Ask me things like "something fruity but not too sweet", or write to me in Arabic.
+                                {t('chat_empty')}
                             </p>
                         )}
                         {messages.map((m, i) => (
@@ -116,7 +118,7 @@ export default function ChatWidget() {
                         {loading && (
                             <div className="flex items-center gap-2 text-[13px] opacity-50">
                                 <Loader2 className="w-4 h-4 animate-spin text-red" />
-                                Thinking…
+                                {t('chat_thinking')}
                             </div>
                         )}
                     </div>
@@ -142,14 +144,14 @@ export default function ChatWidget() {
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
-                                placeholder={rtl ? 'اكتب رسالتك…' : 'type your message…'}
+                                placeholder={t('chat_placeholder')}
                                 className="flex-1 border-0 bg-transparent outline-none text-sm text-cream min-w-0"
                             />
                             <button
                                 onClick={() => sendMessage()}
                                 disabled={loading || !input.trim()}
                                 className="cursor-pointer bg-transparent border-0 text-red disabled:opacity-30 text-[15px]"
-                                aria-label="Send"
+                                aria-label={t('chat_send_label')}
                             >
                                 ⟶
                             </button>
@@ -161,7 +163,7 @@ export default function ChatWidget() {
             <button
                 onClick={() => setIsOpen((prev) => !prev)}
                 className="cursor-pointer border-0 bg-red text-white w-14 h-14 rounded-full flex items-center justify-center text-xl transition-all hover:bg-ink hover:-translate-y-0.5"
-                aria-label="Open perfume assistant"
+                aria-label={t('chat_open_label')}
             >
                 {isOpen ? '×' : '✦'}
             </button>
