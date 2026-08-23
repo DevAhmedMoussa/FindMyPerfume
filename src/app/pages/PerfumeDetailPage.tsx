@@ -5,6 +5,7 @@ import type { Perfume } from '../data/perfumes';
 import { Loader2 } from 'lucide-react';
 import { NoteChip } from '../components/NoteChip';
 import { LoginModal } from '../components/auth/LoginModal';
+import { ReviewsSection } from '../components/reviews/ReviewsSection';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
 import { optimizeImage } from '../utils/cloudinary';
@@ -39,10 +40,12 @@ export default function PerfumeDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [savingWishlist, setSavingWishlist] = useState(false);
+  const [reviewSummary, setReviewSummary] = useState<{ average: number; count: number } | null>(null);
 
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setReviewSummary(null);
     fetchPerfumeById(id)
       .then((data) => setPerfume(data))
       .catch((err) => setError(err.message))
@@ -139,6 +142,15 @@ export default function PerfumeDetailPage() {
                 <StrengthBars strength={perfume.strength} />
                 <span className="text-[13.5px] opacity-50">Strength · {perfume.strength}</span>
               </div>
+              {reviewSummary && reviewSummary.count > 0 && (
+                <button
+                  onClick={() => document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })}
+                  className="cursor-pointer bg-transparent border-0 p-0 text-[13.5px] text-red hover:text-red-dark transition-colors"
+                >
+                  {reviewSummary.average.toFixed(1)} ★ · {reviewSummary.count} review
+                  {reviewSummary.count === 1 ? '' : 's'}
+                </button>
+              )}
             </div>
             <p className="text-lg leading-[1.72] mt-7 max-w-[56ch] opacity-80">
               {perfume.description}
@@ -167,6 +179,8 @@ export default function PerfumeDetailPage() {
                 )}
               </div>
             </div>
+
+            <ReviewsSection perfumeId={perfume.id} onSummaryChange={setReviewSummary} />
 
             <SimilarPerfumes current={perfume} />
           </div>

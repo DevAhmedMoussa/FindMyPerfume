@@ -8,6 +8,33 @@ service cloud.firestore {
     match /perfumes/{perfumeId} {
       allow read: if true;
       allow write: if false;
+
+      // Reviews: readable by anyone; a signed-in user may create/update
+      // only their own review (uid on the document must match the caller),
+      // and delete only their own. Rating is validated server-side as an
+      // integer 1-5 regardless of what the client sends.
+      match /reviews/{reviewId} {
+        allow read: if true;
+
+        allow create: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.displayName is string
+          && request.resource.data.comment is string;
+
+        allow update: if request.auth != null
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.displayName is string
+          && request.resource.data.comment is string;
+
+        allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      }
     }
 
     // Per-user profile + preferences: only the owning account may read or
