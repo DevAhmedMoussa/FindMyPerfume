@@ -240,38 +240,37 @@ export default function ComparePage({ allPerfumes, loading, error }: ComparePage
               >
                 {compareList.map((perfume) => (
                   <div key={perfume.id} className="min-w-0">
-                    <div className="relative bg-white aspect-[4/5] flex items-center justify-center overflow-hidden">
-                      {perfume.imageUrl ? (
-                        <img
-                          src={optimizeImage(perfume.imageUrl, 400)}
-                          alt={perfume.name}
-                          className="w-full h-full object-contain p-6"
-                        />
-                      ) : (
-                        <div className="w-16 h-[130px] bg-sand" />
-                      )}
+                    <div className="flex items-center gap-3 pb-4 border-b border-ink/10">
+                      <div className="relative bg-white w-[120px] h-[120px] flex-shrink-0 flex items-center justify-center overflow-hidden">
+                        {perfume.imageUrl ? (
+                          <img
+                            src={optimizeImage(perfume.imageUrl, 240)}
+                            alt={perfume.name}
+                            className="w-full h-full object-contain p-3"
+                          />
+                        ) : (
+                          <div className="w-8 h-16 bg-sand" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link to={`/perfume/${perfume.id}`} className="block">
+                          <div className="font-serif text-lg leading-[1.15] hover:text-red transition-colors truncate">
+                            {perfume.name}
+                          </div>
+                        </Link>
+                        <div className="text-[12px] opacity-45 mt-0.5 truncate">{perfume.brand}</div>
+                        <div className="font-serif text-base mt-2">{perfume.price}</div>
+                      </div>
                       <button
                         onClick={() => removeFromCompare(perfume.id)}
                         aria-label={`Remove ${perfume.name} from comparison`}
-                        className="absolute top-2 right-2 cursor-pointer bg-ink/80 text-cream w-7 h-7 flex items-center justify-center text-sm leading-none transition-colors hover:bg-red"
+                        className="cursor-pointer bg-ink/80 text-cream w-6 h-6 flex-shrink-0 flex items-center justify-center text-sm leading-none transition-colors hover:bg-red self-start"
                       >
                         ×
                       </button>
                     </div>
 
-                    <Link to={`/perfume/${perfume.id}`} className="block mt-4">
-                      <div className="font-serif text-xl leading-[1.15] hover:text-red transition-colors">
-                        {perfume.name}
-                      </div>
-                    </Link>
-                    <div className="text-[12.5px] opacity-45 mt-1">{perfume.brand}</div>
-
-                    <div className="mt-4 pt-4 border-t border-ink/10">
-                      <div className="text-[11.5px] opacity-40">Price</div>
-                      <div className="font-serif text-lg mt-0.5">{perfume.price}</div>
-                    </div>
-
-                    <div className="mt-4 pt-4 border-t border-ink/10">
+                    <div className="mt-4 pb-4 border-b border-ink/10">
                       <div className="text-[11.5px] opacity-40 mb-1.5">Strength</div>
                       <div className="flex items-center gap-2">
                         <StrengthBars strength={perfume.strength} />
