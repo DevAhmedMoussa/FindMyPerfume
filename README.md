@@ -1,4 +1,4 @@
-# عطور مصرية — Egyptian Perfumes Hub
+Atour Misriya
 
 React + Vite + Tailwind v4 + shadcn/ui + Firebase Firestore
 
