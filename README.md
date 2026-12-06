@@ -21,6 +21,11 @@ A perfume discovery platform for the Egyptian market, built around a simple idea
 
 Each perfume is a Firestore document with notes structured by fragrance pyramid tier (top/middle/base), brand info, price, and strength. Note-matching and scoring happen client-side, and the AI assistant is given the full catalogue as context so it can reason semantically rather than doing simple keyword matching.
 
+## Website Link
+
+https://findmyperfume-4.onrender.com
+
+
 ## Status
 
 Actively in development — reviews, sort/filter, and additional features are in progress.
