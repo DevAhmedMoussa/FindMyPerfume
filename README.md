@@ -1,60 +1,35 @@
-# عطور مصرية — Egyptian Perfumes Hub
+# عطور مصرية — Atour Misriya
 
-React + Vite + Tailwind v4 + shadcn/ui + Firebase Firestore
+A perfume discovery platform for the Egyptian market, built around a simple idea: search by what a fragrance actually smells like, not just its brand name.
 
----
+## What it does
 
-## Quick Start
+- **Note-based search** — select or type fragrance notes (rose, oud, amber, etc.) and the catalogue is ranked live by how closely each perfume matches, not just filtered yes/no.
+- **AI perfume assistant** — a chat feature that reasons over the real catalogue to handle fuzzy requests like "something fruity but not too sweet," explaining *why* each recommendation fits.
+- **Brand browsing** — explore perfumes grouped by brand, each with its own logo and dedicated page.
+- **Bilingual, full RTL support** — the entire UI, including the AI assistant, works in both English and Arabic.
+- **Accounts** — sign in with Google or email, laying the groundwork for saved wishlists across devices.
+- **Perfume comparison** — select multiple perfumes and compare their notes, price, and strength side by side.
 
-```bash
-# Install dependencies (includes Firebase)
-pnpm install
-# or: npm install
+## Tech stack
 
-# Start dev server
-pnpm dev
-# or: npm run dev
-```
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, React Router
+- **Backend:** Firebase (Firestore, Authentication, Cloud Functions)
+- **AI:** Anthropic Claude API, called server-side via a Cloud Function
 
----
+## Data model
 
-## Firebase Setup (required)
+Each perfume is a Firestore document with notes structured by fragrance pyramid tier (top/middle/base), brand info, price, and strength. Note-matching and scoring happen client-side, and the AI assistant is given the full catalogue as context so it can reason semantically rather than doing simple keyword matching.
 
-1. Go to [console.firebase.google.com](https://console.firebase.google.com)
-2. Create a project → Add a **Web App**
-3. Copy your config into **`src/firebase/config.ts`**
-4. In Firestore → **Rules**, allow reads/writes during development:
-   ```
-   allow read, write: if true;
-   ```
+## Website Link
 
----
+https://findmyperfume-4.onrender.com
 
-## Seed the Database (run once)
 
-When you first open the app with an empty Firestore, a **"Seed Database"** button will appear.
-Click it once — it adds all 12 perfumes. Then refresh; the button disappears automatically.
+## Status
+
+Actively in development — reviews, sort/filter, and additional features are in progress.
 
 ---
 
-## Adding Perfumes
-
-Add documents to the `perfumes` collection in Firestore. Each document needs:
-
-| Field | Type | Example |
-|---|---|---|
-| `name` | string | "Desert Rose" |
-| `brand` | string | "Nile Fragrances" |
-| `description` | string | "A luxurious blend…" |
-| `notes` | array of strings | ["Rose", "Amber", "Musk"] |
-| `price` | string | "450 EGP" |
-| `strength` | string | "Light" / "Medium" / "Strong" |
-
----
-
-## How Matching Works
-
-- All perfumes are fetched once from Firestore on load
-- Score = `(matched notes ÷ total selected notes) × 100`
-- Sorted descending — 100% matches appear first
-- Zero-match perfumes are hidden
+*Some perfumes listed are well-known international brands, included for demo purposes to test search and matching functionality.*
